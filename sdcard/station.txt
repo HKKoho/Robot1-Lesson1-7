@@ -1,0 +1,14 @@
+# Robot station settings. Edit this file on ANY computer after cloning the card:
+# it is on the small "bootfs" partition that Windows and macOS can open.
+#
+# STATION = the number on this station's box (1 to 10).
+# 0 means "master card": nothing is changed at boot.
+STATION=0
+
+# The robot's network name becomes PREFIX-NN, e.g. robot-04
+PREFIX=robot
+
+# Students can send programs to this robot over Wi-Fi from the Robot Lab on a laptop,
+# if they know this code. Leave it empty to turn Wi-Fi uploads off.
+# The robot only SAVES programs it receives; a student starts them on the robot.
+CLASS_CODE=

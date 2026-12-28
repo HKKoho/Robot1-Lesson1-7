@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# One-time setup for a SINGLE Pi running this repo. Run on the Raspberry Pi:
+# One-time setup of the MASTER card. Run on the Raspberry Pi:
 #
 #   cd ~/Robot1-Lesson1-7
 #   sudo ./sdcard/install.sh
 #
-# Safe to run again.
+# Safe to run again (for example after `robotlab update`).
 #
-# This is a trimmed copy of robot-ai-one-junior's sdcard/install.sh, with the
-# multi-station classroom machinery (SD card cloning, station numbers, the
-# teacher status page) removed -- this repo is for one Pi, validating the
-# setup before folding fixes back into the full course.
+# This is a trimmed copy of robot-ai-one-junior's sdcard/install.sh -- the
+# teacher-upload class-code flow is kept (it's already wired into
+# docker/lab/server.py), but Thonny auto-config is dropped since this repo
+# doesn't assume a desktop environment is installed.
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then echo "Please run with sudo:  sudo ./sdcard/install.sh"; exit 1; fi
@@ -17,10 +17,11 @@ USER_NAME="${SUDO_USER:-}"
 if [ -z "$USER_NAME" ] || [ "$USER_NAME" = root ]; then echo "Run it with sudo from your normal user, not as root."; exit 1; fi
 REPO="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 USER_HOME="$(getent passwd "$USER_NAME" | cut -d: -f6)"
+BOOT=/boot/firmware; [ -d "$BOOT" ] || BOOT=/boot
 
 step() { echo; echo "── $1"; }
 
-step "1/6 Checking the operating system"
+step "1/8 Checking the operating system"
 . /etc/os-release
 echo "Found: $PRETTY_NAME"
 if [ "${VERSION_CODENAME:-}" != "bookworm" ] && [ "${FORCE:-0}" != 1 ]; then
@@ -29,11 +30,11 @@ if [ "${VERSION_CODENAME:-}" != "bookworm" ] && [ "${FORCE:-0}" != 1 ]; then
   exit 1
 fi
 
-step "2/6 Installing system packages"
+step "2/8 Installing system packages"
 apt-get update
 apt-get install -y python3-venv python3-pip python3-numpy python3-picamera2 git
 
-step "3/6 Turning on the serial port for the Build HAT"
+step "3/8 Turning on the serial port for the Build HAT"
 raspi-config nonint do_serial_hw 0      # serial hardware ON
 raspi-config nonint do_serial_cons 1    # login console over serial OFF
 usermod -aG dialout,video,gpio "$USER_NAME" || true
@@ -43,7 +44,7 @@ if grep -qi "Raspberry Pi 3" /proc/cpuinfo 2>/dev/null || grep -qi "BCM2837" /pr
   echo "run 'sudo systemctl disable hciuart', and reboot -- see howtostart.md."
 fi
 
-step "4/6 Python environment (.venv) with the robot libraries"
+step "4/8 Python environment (.venv) with the robot libraries"
 sudo -u "$USER_NAME" python3 -m venv --system-site-packages "$REPO/.venv"
 sudo -u "$USER_NAME" "$REPO/.venv/bin/pip" install --upgrade pip
 sudo -u "$USER_NAME" "$REPO/.venv/bin/pip" install buildhat pytest
@@ -51,18 +52,82 @@ sudo -u "$USER_NAME" "$REPO/.venv/bin/pip" install ai-edge-litert \
   || sudo -u "$USER_NAME" "$REPO/.venv/bin/pip" install tflite-runtime \
   || echo "WARNING: no TFLite runtime installed: lessons 6-7 will not work yet."
 
-step "5/6 The robotlab command"
-chmod +x "$REPO/sdcard/robotlab"
+step "5/8 The robotlab command"
+chmod +x "$REPO/sdcard/robotlab" "$REPO/sdcard/station-boot.sh"
 ln -sf "$REPO/sdcard/robotlab" /usr/local/bin/robotlab
 
-step "6/6 Quick test in simulation"
+step "6/8 Station activation at boot (so a CLONED card gives itself its own identity)"
+cat > /etc/robotlab.conf <<EOF
+ROBOTLAB_USER=$USER_NAME
+ROBOTLAB_REPO=$REPO
+EOF
+cat > /etc/systemd/system/robotlab-station.service <<EOF
+[Unit]
+Description=Robot lab station setup and check
+After=local-fs.target network.target
+Wants=network.target
+
+[Service]
+Type=oneshot
+ExecStart=$REPO/sdcard/station-boot.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > /etc/systemd/system/robotlab-status.service <<EOF
+[Unit]
+Description=Robot lab: share this station's status with the teacher view
+After=network-online.target robotlab-station.service
+
+[Service]
+User=$USER_NAME
+Environment=LAB_STATUS_ONLY=1
+ExecStart=/usr/bin/python3 $REPO/docker/lab/server.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable robotlab-station.service robotlab-status.service
+if [ ! -f "$BOOT/station.txt" ]; then
+  cp "$REPO/sdcard/station.txt" "$BOOT/station.txt"
+fi
+mkdir -p "$BOOT/my_programs"
+cat > "$BOOT/my_programs/README.txt" <<'EOF'
+Put programs saved from the Robot Lab (on a laptop) in this folder.
+When the robot starts, it copies them to the robot. Then type:
+    robotlab mine          to list them
+    robotlab run NAME      to run one
+EOF
+sudo -u "$USER_NAME" mkdir -p "$REPO/my_programs"
+
+step "7/8 Desktop shortcut (only if a desktop environment is installed)"
+if [ -d "$USER_HOME/Desktop" ] || [ -n "$(command -v startx || true)" ]; then
+  sudo -u "$USER_NAME" mkdir -p "$USER_HOME/Desktop"
+  sudo -u "$USER_NAME" ln -sfn "$REPO/lessons" "$USER_HOME/Desktop/Robot Lessons"
+else
+  echo "No desktop detected (this is normal on Lite/headless) -- skipped."
+fi
+
+step "8/8 Quick test in simulation"
 sudo -u "$USER_NAME" PYTHONPATH="$REPO/lessons/sim:$REPO" "$REPO/.venv/bin/python" "$REPO/sdcard/check_station.py" --sim || true
 
 cat <<EOF
 
-✔ Ready.
+✔ Master card ready.
 
-Next:
+Next, if this is the only Pi you have right now:
   1. Reboot, plug in the robot, and run:  robotlab check
   2. Try a lesson:  robotlab lesson 1
+
+Next, to deploy this to a whole class (see sdcard/SETUP.md for the full version):
+  1. Shut down cleanly, then clone this card for each of the other stations
+     (Raspberry Pi Imager's "Use custom" with an image of this card, or
+     SD Card Copier on a Pi with a USB card reader).
+  2. On each clone, open the small "bootfs" drive on any computer and set
+     STATION=1, STATION=2, ... in station.txt -- one number per group.
+  3. Put the card in that station's Pi. On first boot it renames itself
+     robot-01 (or robot-02, ...) and restarts once by itself automatically.
 EOF

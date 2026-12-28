@@ -7,6 +7,7 @@
 #   robotlab mine                 programs you saved or sent from the Robot Lab on a laptop
 #   robotlab run NAME [--sim]     run one of them, e.g.  robotlab run lesson04_stop_at_wall
 #   robotlab check [--sim]        which motors and sensors are plugged in?
+#   robotlab station              this station's number and last boot check
 #   robotlab lab                  the web lab (lessons in a browser, simulation)
 #   robotlab update               get the newest files from this repo's remote
 #
@@ -86,6 +87,9 @@ case "$cmd" in
   check)
     if [ "$sim" = 1 ]; then rest+=("--sim"); fi
     exec "$PY" "$REPO/sdcard/check_station.py" "${rest[@]}"
+    ;;
+  station)
+    cat /var/lib/robotlab/status.txt 2>/dev/null || echo "No boot check yet. Run: robotlab check"
     ;;
   lab)
     export ROBOTLAB_SIM=1 PYTHONPATH="$REPO/lessons/sim:$REPO"

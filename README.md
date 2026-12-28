@@ -12,7 +12,7 @@ This exists to validate the whole setup — OS image, Build HAT wiring, a Raspbe
 - **Part A** — the Robot Lab web app, runs entirely on a laptop with a pretend robot, no hardware needed.
 - **Part B** — the real Raspberry Pi + Build HAT setup, including the one extra step a Pi 3 needs that a Pi 4/5 doesn't (onboard Bluetooth conflicts with the Build HAT's serial port).
 
-See **[`lessons/README.md`](lessons/README.md)** for the full lesson table, wiring, and how to run things once set up. **[`sdcard/SETUP.md`](sdcard/SETUP.md)** is the quick-reference version plus a troubleshooting table.
+See **[`lessons/README.md`](lessons/README.md)** for the full lesson table, wiring, and how to run things once set up. **[`sdcard/PREPARE_SD_CARD.md`](sdcard/PREPARE_SD_CARD.md)** is the short version of "build the OS and set up one robot" once you've done it the fully-explained way at least once. **[`sdcard/SETUP.md`](sdcard/SETUP.md)** is the quick-reference version for a whole class (cloning one master card to every group's Pi) plus a troubleshooting table.
 
 ## Two complementary UIs
 
