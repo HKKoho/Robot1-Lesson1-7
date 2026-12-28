@@ -1,0 +1,8 @@
+# Simulation (--sim, or the Robot Lab web app) needs nothing beyond Python 3.10+.
+# On the Raspberry Pi, for real hardware:
+buildhat
+# For lessons 6-7 (hand-sign model) and robotlab check's camera detection:
+#   sudo apt install python3-picamera2
+#   pip3 install ai-edge-litert   (or: tflite-runtime)
+# For tests:
+pytest

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/
+.venv/
+.env
+models/
+my_programs/
+lessons/my_programs/
+lessons/**/my_colours.json
+lessons/**/q_table*.json

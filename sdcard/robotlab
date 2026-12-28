@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# robotlab — one command for this repo's lessons on a Raspberry Pi.
+#
+#   robotlab lesson 4             run lesson 4 on the robot
+#   robotlab lesson 4 --guided    the guided (Grade 5) version
+#   robotlab lesson 4 --sim       pretend robot, no hardware needed
+#   robotlab mine                 programs you saved or sent from the Robot Lab on a laptop
+#   robotlab run NAME [--sim]     run one of them, e.g.  robotlab run lesson04_stop_at_wall
+#   robotlab check [--sim]        which motors and sensors are plugged in?
+#   robotlab lab                  the web lab (lessons in a browser, simulation)
+#   robotlab update               get the newest files from this repo's remote
+#
+# This is a trimmed copy of robot-ai-one-junior's sdcard/robotlab: the ROS 2
+# lesson redirect and `robotlab junior` (lesson 15's orchestrator) are
+# removed, since this repo only has lessons 1-7.
+set -euo pipefail
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+REPO="$(cd "$(dirname "$SELF")/.." && pwd)"
+PY="$REPO/.venv/bin/python"
+[ -x "$PY" ] || PY="python3"
+
+usage() { sed -n '2,12p' "$SELF" | sed 's/^# \{0,1\}//'; }
+
+cmd="${1:-help}"
+[ $# -gt 0 ] && shift
+
+sim=0; guided=0; rest=()
+for a in "$@"; do
+  case "$a" in
+    --sim) sim=1 ;;
+    --guided) guided=1 ;;
+    *) rest+=("$a") ;;
+  esac
+done
+
+if [ "$sim" = 1 ]; then
+  export ROBOTLAB_SIM=1
+  export PYTHONPATH="$REPO/lessons/sim:$REPO${PYTHONPATH:+:$PYTHONPATH}"
+else
+  export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
+fi
+
+case "$cmd" in
+  lesson)
+    n="${rest[0]:-}"
+    if ! [[ "$n" =~ ^[0-9]+$ ]]; then echo "Which lesson? e.g.  robotlab lesson 4"; exit 1; fi
+    folder="$(ls -d "$REPO"/lessons/"$(printf '%02d' "$((10#$n))")"_*/ 2>/dev/null | head -1 || true)"
+    if [ -z "$folder" ]; then
+      echo "No lesson $n in this repo. It has lessons 1-7 (see robot-ai-one-junior for the rest)."
+      exit 1
+    fi
+    if [ "$guided" = 1 ]; then
+      file="$(ls "$folder"guided_*.py 2>/dev/null | head -1 || true)"
+    else
+      file="$(ls "$folder"*.py 2>/dev/null | grep -v '/guided_' | head -1 || true)"
+    fi
+    if [ -z "$file" ]; then
+      echo "Lesson $n has no program to run. Open: ${folder}"
+      ls "$folder"
+      exit 0
+    fi
+    echo "▶ $(basename "$folder") · $(basename "$file")$([ "$sim" = 1 ] && echo ' · SIMULATION')"
+    exec "$PY" "$file" "${rest[@]:1}"
+    ;;
+  mine)
+    if ls "$REPO"/my_programs/*.py >/dev/null 2>&1; then
+      echo "Your programs (run one with: robotlab run NAME):"
+      for f in "$REPO"/my_programs/*.py; do echo "  $(basename "$f" .py)"; done
+    else
+      echo "No programs yet. In the Robot Lab on a laptop, use 💾 Save or 📡 Send to robot."
+    fi
+    ;;
+  run)
+    name="${rest[0]:-}"
+    name="${name%.py}"
+    if ! [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || [ ! -f "$REPO/my_programs/$name.py" ]; then
+      echo "No program called '${name}'. See them with: robotlab mine"; exit 1
+    fi
+    # run it from a lessons-like folder, so  ../common  (the AI eye) is found
+    mkdir -p "$REPO/lessons/my_programs"
+    cp "$REPO/my_programs/$name.py" "$REPO/lessons/my_programs/$name.py"
+    echo "▶ my program · $name$([ "$sim" = 1 ] && echo ' · SIMULATION')"
+    exec "$PY" "$REPO/lessons/my_programs/$name.py" "${rest[@]:1}"
+    ;;
+  check)
+    if [ "$sim" = 1 ]; then rest+=("--sim"); fi
+    exec "$PY" "$REPO/sdcard/check_station.py" "${rest[@]}"
+    ;;
+  lab)
+    export ROBOTLAB_SIM=1 PYTHONPATH="$REPO/lessons/sim:$REPO"
+    exec "$PY" "$REPO/docker/lab/server.py" "${rest[@]}"
+    ;;
+  update)
+    git -C "$REPO" pull --ff-only
+    ;;
+  help|-h|--help|*)
+    usage
+    ;;
+esac
