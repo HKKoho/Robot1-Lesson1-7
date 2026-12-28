@@ -1,0 +1,6 @@
+{
+  "name": "Robot Lab — Cartoon Guide",
+  "description": "An interactive, cartoon-guided learning studio for Lessons 1–5 of RoboticLego/Robot1-Lesson1-7, featuring animated robot simulations, Build HAT wiring guides, Grade 5 guided mode, and a UX audit.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
