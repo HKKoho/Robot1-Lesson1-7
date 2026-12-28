@@ -69,8 +69,7 @@
 </head>
 <body>
 <header>
-  <h1>🤖 Robot Lab</h1>
-  <nav><button id="tabLessons" class="on" data-i18n="tabLessons">Lessons 1–16</button><button id="tabAI" data-i18n="tabAI">AI Lab</button></nav>
+  <h1>🤖 Robot Lab <span id="rangeLabel"></span></h1>
   <button class="right" id="lang" title="Language / 語言">中文</button>
   <a href="/teacher" data-i18n="teacher">Teacher view →</a>
 </header>
@@ -109,81 +108,6 @@
       </div>
     </div>
   </section>
-
-  <section class="view hidden" id="aiView">
-    <div class="cols">
-      <div class="flow">
-        <div class="card" data-i18n="cardTM">
-          <p class="tag">Narrow AI · Teachable Machine</p>
-          <h2 style="margin:0 0 8px">Teach a computer with examples</h2>
-          <ol class="steps">
-            <li>Open <a href="https://teachablemachine.withgoogle.com" target="_blank" rel="noopener">teachablemachine.withgoogle.com</a> → Image Project → Standard.</li>
-            <li>Make classes <b>forward, stop, left, right, nothing</b>.</li>
-            <li>Record 100+ pictures each, with different people, hands and light.</li>
-            <li>Train, then try to fool it. What confuses it?</li>
-            <li>Teacher: export <i>TensorFlow Lite → Floating point</i> to <code>models/gestures/</code> on each robot.</li>
-          </ol>
-          <p style="color:var(--muted);margin:0">It is <b>narrow AI</b>: it can only name what it was trained on. It cannot drive the robot. That is the job of the code on the right.</p>
-        </div>
-        <div class="card" data-i18n="cardHow">
-          <p class="tag">How Robot AI One Junior decides</p>
-          <ol class="steps">
-            <li><b>safety-monitor</b> (AI) — may a classroom robot do this?</li>
-            <li><b>motion-planner</b> (AI) — split it into simple steps.</li>
-            <li><b>servo-drive</b> (AI) — pick moves from the allowed list only.</li>
-            <li><b>validator</b> (code) — every move, number and order checked.</li>
-            <li><b>safety</b> (code) — real distance checked before moving.</li>
-          </ol>
-          <p style="margin:0"><b>AI suggests. Code checks. Robot acts.</b></p>
-        </div>
-      </div>
-      <div>
-        <div class="card">
-          <p class="tag" data-i18n="talk">Talk to the robot (simulation)</p>
-          <div class="bar">
-            <input type="text" id="instr" style="flex:1;min-width:240px" placeholder="e.g. forward 20 then turn left 45 and grab" data-i18n-ph="instrPh">
-            <button class="go" id="ask" data-i18n="ask">Ask</button>
-          </div>
-          <div class="bar">
-            <label><span data-i18n="wall">Wall in front:</span> <input type="number" id="front" value="600" min="100" max="3000" step="50" style="width:90px"> mm</label>
-            <span id="brain" style="color:var(--muted)"></span>
-          </div>
-          <div class="examples" id="examples"></div>
-        </div>
-        <div class="result" id="verdict"></div>
-        <div class="flow" id="trace"></div>
-      </div>
-    </div>
-    <div class="card rl" id="rlCard">
-      <p class="tag" data-i18n="rlTag">Learn by trying · reinforcement learning · lesson 8</p>
-      <h2 style="margin:0 0 6px" data-i18n="rlTitle">Teach the robot with rewards, not examples</h2>
-      <p style="margin:0;color:var(--muted)" data-i18n="rlJob">The job: stop as close to the wall as you can without touching it. You choose the points. The robot finds out by itself how to get them.</p>
-      <div class="presets" style="margin-top:10px" id="presets"></div>
-      <div class="rlgrid">
-        <div><label><span data-i18n="rlCrash">Points for a crash</span> <output id="vCrash"></output></label><input type="range" id="rCrash" min="-200" max="200" step="10" value="-100"></div>
-        <div><label><span data-i18n="rlClose">Points for stopping at the wall</span> <output id="vClose"></output></label><input type="range" id="rClose" min="0" max="200" step="10" value="100"></div>
-        <div><label><span data-i18n="rlPerCm">Points lost per cm too far</span> <output id="vPerCm"></output></label><input type="range" id="rPerCm" min="0" max="10" step="0.5" value="4"></div>
-        <div><label><span data-i18n="rlStep">Points lost per move</span> <output id="vStep"></output></label><input type="range" id="rStep" min="0" max="5" step="0.5" value="1"></div>
-        <div><label><span data-i18n="rlTries">Tries</span> <output id="vTries"></output></label>
-          <select id="rTries" style="width:100%"><option>10</option><option>100</option><option>500</option><option selected>2000</option><option>5000</option></select></div>
-      </div>
-      <button class="go" id="rlTrain" data-i18n="rlTrain">🎓 Train</button>
-      <div class="summary" id="rlSummary"></div>
-      <div class="rlcols hidden" id="rlResults">
-        <div>
-          <p class="tag" data-i18n="rlChart">Points per try, as it learns</p>
-          <svg id="rlChart" viewBox="0 0 600 240" style="width:100%;background:white;border:1px solid var(--line);border-radius:10px" role="img" aria-label="Learning curve"></svg>
-        </div>
-        <div>
-          <p class="tag" data-i18n="rlPolicy">What it learned at each distance</p>
-          <div class="strip" id="rlStrip"></div>
-          <p style="font-size:13px;color:var(--muted);margin:6px 0" data-i18n="rlFarNear">← far from the wall · at the wall →</p>
-          <div class="legend" id="rlLegend"></div>
-          <p style="font-size:14px;color:var(--muted)" data-i18n="rlExplain">Each box is a distance. Its picture is the action with the best score in the robot's Q-table.</p>
-        </div>
-      </div>
-    </div>
-  </section>
 </main>
 
 <script>
@@ -192,77 +116,28 @@ const $ = (id) => document.getElementById(id);
 let lessons = [], current = null, original = {};
 
 const ZH = {
-  tabLessons: "課堂 1–16", tabAI: "AI 實驗室", teacher: "老師版 →",
+  teacher: "老師版 →",
   run: "▶ 在模擬機械人上執行", reset: "還原程式", toRobot: "💾 儲存或傳送到機械人",
   fname: "檔案名稱", save: "💾 儲存到 SD 卡",
   sdHelp: "把檔案複製到 SD 卡 <b>bootfs</b> 磁碟的 <b>my_programs</b> 資料夾。機械人開機時會自動取用，然後輸入 <code>robotlab run 名稱</code>。",
   robot: "機械人", ccode: "班級密碼", send: "📡 經 Wi-Fi 傳送",
   answers: "程式要問的答案（每行一個，可留空）", stdinPh: "給會發問的課堂用，例如按 Enter", did: "機械人做了甚麼",
-  cardTM: `<p class="tag">狹義 AI · Teachable Machine</p>
-    <h2 style="margin:0 0 8px">用例子教電腦</h2>
-    <ol class="steps">
-      <li>打開 <a href="https://teachablemachine.withgoogle.com" target="_blank" rel="noopener">teachablemachine.withgoogle.com</a> → Image Project → Standard。</li>
-      <li>建立類別 <b>forward、stop、left、right、nothing</b>。</li>
-      <li>每個類別拍 100 張以上，用不同同學、不同手、不同燈光。</li>
-      <li>訓練後試試騙倒它。甚麼會令它混淆？</li>
-      <li>老師：匯出 <i>TensorFlow Lite → Floating point</i> 到每部機械人的 <code>models/gestures/</code>。</li>
-    </ol>
-    <p style="color:var(--muted);margin:0">這是<b>狹義 AI</b>：它只能認出訓練過的東西，不能駕駛機械人。駕駛是右邊程式的工作。</p>`,
-  cardHow: `<p class="tag">Robot AI One Junior 怎樣決定</p>
-    <ol class="steps">
-      <li><b>safety-monitor</b>（AI）—— 課室機械人可以做這件事嗎？</li>
-      <li><b>motion-planner</b>（AI）—— 拆成簡單步驟。</li>
-      <li><b>servo-drive</b>（AI）—— 只可以從允許的動作清單中選擇。</li>
-      <li><b>validator</b>（程式）—— 檢查每個動作、數字和次序。</li>
-      <li><b>safety</b>（程式）—— 行動前再量度真實距離。</li>
-    </ol>
-    <p style="margin:0"><b>AI 建議，程式檢查，機械人行動。</b></p>`,
-  rlTag: "從嘗試中學習 · 強化學習 · 第 8 課", rlTitle: "用獎勵而不是例子來教機械人",
-  rlJob: "任務：在不碰到牆的情況下停得越近越好。你決定分數，機械人自己找出怎樣得分。",
-  rlCrash: "撞牆的分數", rlClose: "停在牆邊的分數", rlPerCm: "每遠 1 厘米扣分", rlStep: "每個動作扣分", rlTries: "嘗試次數",
-  rlTrain: "🎓 訓練", rlChart: "學習時每次嘗試的分數", rlPolicy: "它在每個距離學到甚麼",
-  rlFarNear: "← 離牆遠 · 牆邊 →", rlExplain: "每格是一個距離，圖示是機械人 Q 表中分數最高的動作。",
-  talk: "和機械人對話（模擬）", instrPh: "例如：前進 20 厘米，然後左轉 45 度，再抓", ask: "問", wall: "前面的牆：",
 };
 const ZH_TITLES = {1: "甚麼是機械人？", 2: "你好，Python", 3: "行車底盤", 4: "機械人的眼睛", 5: "看見顏色",
-  6: "教導機器", 7: "AI 司機", 8: "從嘗試中學習", 9: "真機械人學習", 10: "設計衝刺與成果展", 11: "認識 ROS 2",
-  12: "會說話的節點", 13: "AI 節點", 14: "ROS 遇上 LEGO", 15: "團隊任務", 16: "總結展示"};
+  6: "教導機器", 7: "AI 司機"};
 const MSG = {
-  en: { phase1: "Phase 1 · LEGO robots · 10 lessons", phase2: "Phase 2 · ROS 2 · 6 lessons", press: "Press Run.",
+  en: { press: "Press Run.",
         noProg: "This lesson has no program. Use the notes.", running: "Running…", finished: "\n✔ Finished.",
         error: (c) => `\n✗ Stopped with an error (code ${c}). Read the last line above.`, unreachable: "Could not reach the lab: ",
-        ros: "This is a ROS 2 lesson: run it on a laptop with ROS 2 (see the notes). The AI Lab tab works here.",
-        thinking: "Thinking…", did: "✔ The robot did it.", brain: "Brain: ",
         saved: (n) => `Saved ${n}. Copy it to bootfs → my_programs on the robot's card.`,
         hostFirst: "Type the robot's name, e.g. robot-04.local", sending: "Sending…",
-        noReach: (h) => `✗ Could not reach ${h}. Is it switched on and on this Wi-Fi?`,
-        who: { "safety-monitor": "AI · safety-monitor", "motion-planner": "AI · motion-planner", "servo-drive": "AI · servo-drive",
-               validator: "Code · validator", safety: "Code · safety", robot: "Robot", junior: "Robot AI One Junior" },
-        rl: { train: "Training…", act: { fast: "⏩ fast", slow: "🐢 slow", stop: "🛑 stop", back: "⏪ back" },
-              presets: [["Normal", {crash: -100, close: 100, perCm: 4, step: 1}], ["No points for being close", {crash: -100, close: 100, perCm: 0, step: 1}],
-                        ["Crashing pays", {crash: 100, close: 100, perCm: 4, step: 1}], ["Only 10 tries", {crash: -100, close: 100, perCm: 4, step: 1, tries: 10}]],
-              avg: "average points", crash: "crashes", tries: "tries",
-              summary: (e) => e.avg_stop_cm === null ? `Exam on 200 new tries: crashes ${Math.round(e.crash_rate * 100)}%, never stopped (${Math.round(e.timeout_rate * 100)}% ran out of time).`
-                : `Exam on 200 new tries: crashes ${Math.round(e.crash_rate * 100)}%, stops on average ${e.avg_stop_cm} cm from the wall.` },
-        examples: ["forward 20 then turn left 45 and grab", "forward 40", "forward 10 meter", "do a backflip",
-                   "chase people", "turn right 30 then scan colour"] },
-  zh: { phase1: "第一階段 · LEGO 機械人 · 10 課", phase2: "第二階段 · ROS 2 · 6 課", press: "按「執行」。",
+        noReach: (h) => `✗ Could not reach ${h}. Is it switched on and on this Wi-Fi?` },
+  zh: { press: "按「執行」。",
         noProg: "這一課沒有程式，請看筆記。", running: "執行中…", finished: "\n✔ 完成。",
         error: (c) => `\n✗ 程式出錯停止（代碼 ${c}）。請看上面最後一行。`, unreachable: "連接不到實驗室：",
-        ros: "這是 ROS 2 課堂：請在裝有 ROS 2 的手提電腦上執行（見筆記）。「AI 實驗室」分頁可以在這裏用。",
-        thinking: "思考中…", did: "✔ 機械人完成了。", brain: "大腦：",
         saved: (n) => `已儲存 ${n}。請複製到機械人 SD 卡的 bootfs → my_programs。`,
         hostFirst: "請輸入機械人名稱，例如 robot-04.local", sending: "傳送中…",
-        noReach: (h) => `✗ 連接不到 ${h}。機械人開了嗎？是否在同一個 Wi-Fi？`,
-        who: { "safety-monitor": "AI · 安全監察", "motion-planner": "AI · 動作計劃", "servo-drive": "AI · 摩打指令",
-               validator: "程式 · 檢查器", safety: "程式 · 安全層", robot: "機械人", junior: "Robot AI One Junior" },
-        rl: { train: "訓練中…", act: { fast: "⏩ 快", slow: "🐢 慢", stop: "🛑 停", back: "⏪ 後退" },
-              presets: [["正常", {crash: -100, close: 100, perCm: 4, step: 1}], ["接近牆不加分", {crash: -100, close: 100, perCm: 0, step: 1}],
-                        ["撞牆有獎", {crash: 100, close: 100, perCm: 4, step: 1}], ["只試 10 次", {crash: -100, close: 100, perCm: 4, step: 1, tries: 10}]],
-              avg: "平均分", crash: "撞牆", tries: "嘗試",
-              summary: (e) => e.avg_stop_cm === null ? `考試（200 次新嘗試）：撞牆 ${Math.round(e.crash_rate * 100)}%，從來沒有停下（${Math.round(e.timeout_rate * 100)}% 用完時間）。`
-                : `考試（200 次新嘗試）：撞牆 ${Math.round(e.crash_rate * 100)}%，平均停在離牆 ${e.avg_stop_cm} 厘米。` },
-        examples: ["前進 20 厘米，然後左轉 45 度，再抓", "前進 40", "前進 10 米", "做一個後空翻", "追同學", "右轉 30 度，然後看顏色"] },
+        noReach: (h) => `✗ 連接不到 ${h}。機械人開了嗎？是否在同一個 Wi-Fi？` },
 };
 let LANG = "en";
 try { LANG = localStorage.getItem("labLang") || (navigator.language.startsWith("zh") ? "zh" : "en"); } catch (e) {}
@@ -282,9 +157,6 @@ function applyLang() {
     el.placeholder = LANG === "zh" ? ZH[el.dataset.i18nPh] : el.dataset.enPh;
   });
   $("lang").textContent = LANG === "zh" ? "English" : "中文";
-  $("examples").innerHTML = M().examples.map((e) => `<button>${e}</button>`).join("");
-  drawPresets(); showRLValues(); drawRL();
-  document.querySelectorAll("#examples button").forEach((b) => (b.onclick = () => ask(b.textContent)));
   if (lessons.length) { drawList(); if (current) openLesson(current.n, true); }
 }
 
@@ -332,15 +204,15 @@ async function openLesson(n, keepCode) {
   const code = $("code").value, file = $("file").value;
   current = await (await fetch(`/api/lessons/${n}`)).json();
   original = current.content;
+  if (!keepCode) history.replaceState(null, "", `#${n}`);
   document.querySelectorAll("#list button").forEach((b) => b.classList.toggle("on", +b.dataset.n === n));
   $("notes").innerHTML = notesFor(current);
   const py = current.files.filter((f) => f.endsWith(".py"));
   $("file").innerHTML = py.map((f) => `<option>${f}</option>`).join("") || "<option>(no program)</option>";
-  const ros = n >= 11;
-  $("run").disabled = py.length === 0 || ros;
-  $("stdin").value = n === 5 || n === 9 ? "\n".repeat(20) : "";
+  $("run").disabled = py.length === 0;
+  $("stdin").value = n === 5 ? "\n".repeat(20) : "";
   if (keepCode && py.includes(file)) { $("file").value = file; $("code").value = code; } else showFile();
-  if (!keepCode) $("out").textContent = ros ? M().ros : py.length ? M().press : M().noProg;
+  if (!keepCode) $("out").textContent = py.length ? M().press : M().noProg;
 }
 
 function showFile() {
@@ -386,100 +258,17 @@ async function run() {
   $("run").disabled = false;
 }
 
-async function ask(text) {
-  if (text) $("instr").value = text;
-  const instruction = $("instr").value.trim(); if (!instruction) return;
-  $("ask").disabled = true; $("trace").innerHTML = ""; $("verdict").textContent = M().thinking; $("verdict").className = "result";
-  const r = await (await fetch("/api/junior", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ instruction, front_mm: +$("front").value }) })).json();
-  $("ask").disabled = false;
-  const brain = LANG === "zh" && r.brain === "offline rules" ? "離線規則" : r.brain;
-  $("brain").textContent = brain ? M().brain + brain : "";
-  $("verdict").textContent = r.ok ? M().did : `✗ ${r.message}`;
-  $("verdict").className = "result " + (r.ok ? "ok" : "no");
-  const who = M().who;
-  $("trace").innerHTML = (r.steps || []).map((s) => {
-    const label = who[s.agent] || (s.event === "RUN" || s.event === "DONE" ? who.robot : s.agent || who.junior);
-    const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-    return `<div class="row"><span>${esc(label)}</span><span class="chip ${esc(s.event)}">${esc(s.event.replace("_", " "))}</span><span>${esc(s.detail)}</span></div>`;
-  }).join("");
-}
-
 function lessonTitle(l) {
   if (LANG === "zh" && ZH_TITLES[l.n]) return ZH_TITLES[l.n];
   return l.title.replace(/^Lesson \d+ · /, "").split("  —  ")[0].split(" · ")[0].replace(/ \(teacher demo\)$/, "");
 }
 
 function drawList() {
+  $("rangeLabel").textContent = LANG === "zh" ? `· 課堂 1–${lessons.length}` : `· Lessons 1–${lessons.length}`;
   const item = (l) => `<button data-n="${l.n}"><span class="n">${l.n}</span>${lessonTitle(l)}</button>`;
-  $("list").innerHTML = `<h3>${M().phase1}</h3>` + lessons.filter((l) => l.n <= 10).map(item).join("")
-    + `<h3>${M().phase2}</h3>` + lessons.filter((l) => l.n >= 11).map(item).join("");
+  $("list").innerHTML = lessons.map(item).join("");
   if (current) document.querySelectorAll("#list button").forEach((b) => b.classList.toggle("on", +b.dataset.n === current.n));
   document.querySelectorAll("#list button").forEach((b) => (b.onclick = () => openLesson(+b.dataset.n)));
-}
-
-
-// ---------------------------------------------------- learn by trying (RL)
-let lastRL = null;
-const RLKEYS = [["rCrash", "vCrash"], ["rClose", "vClose"], ["rPerCm", "vPerCm"], ["rStep", "vStep"], ["rTries", "vTries"]];
-function showRLValues() { RLKEYS.forEach(([r, v]) => ($(v).textContent = $(r).value)); }
-
-function drawPresets() {
-  $("presets").innerHTML = M().rl.presets.map((p, i) => `<button data-i="${i}">${p[0]}</button>`).join("");
-  document.querySelectorAll("#presets button").forEach((b) => (b.onclick = () => {
-    const v = M().rl.presets[+b.dataset.i][1];
-    $("rCrash").value = v.crash; $("rClose").value = v.close; $("rPerCm").value = v.perCm; $("rStep").value = v.step;
-    $("rTries").value = String(v.tries || 2000); showRLValues(); trainRL();
-  }));
-}
-
-async function trainRL() {
-  $("rlTrain").disabled = true; $("rlSummary").textContent = M().rl.train;
-  const body = { crash: +$("rCrash").value, stop_close: +$("rClose").value, per_cm: +$("rPerCm").value,
-                 step: +$("rStep").value, episodes: +$("rTries").value };
-  try { lastRL = await (await fetch("/api/rl", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json(); }
-  catch (e) { $("rlSummary").textContent = M().unreachable + e; $("rlTrain").disabled = false; return; }
-  $("rlTrain").disabled = false;
-  drawRL();
-}
-
-function drawRL() {
-  if (!lastRL) return;
-  const r = lastRL, L = M().rl, h = r.history;
-  $("rlSummary").textContent = L.summary(r.exam);
-  $("rlResults").classList.remove("hidden");
-  // chart: average points (line) and crash rate (bars)
-  const W = 600, H = 240, pad = { l: 48, r: 44, t: 14, b: 30 };
-  const ys = h.map((x) => x.avg_reward), lo = Math.min(-110, ...ys), hi = Math.max(110, ...ys);
-  const X = (i) => pad.l + (h.length === 1 ? 0.5 : i / (h.length - 1)) * (W - pad.l - pad.r);
-  const Y = (v) => pad.t + (hi - v) / (hi - lo) * (H - pad.t - pad.b);
-  const bw = Math.max(4, (W - pad.l - pad.r) / h.length * 0.5);
-  let g = "";
-  [lo, 0, hi].forEach((v) => { g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? "#9AA5B4" : "#E6DECB"}" stroke-dasharray="${v === 0 ? "" : "4 4"}"/>`
-    + `<text x="${pad.l - 6}" y="${Y(v) + 4}" font-size="12" text-anchor="end" fill="#4A5568">${Math.round(v)}</text>`; });
-  h.forEach((x, i) => { const bh = x.crash_rate * (H - pad.t - pad.b);
-    g += `<rect x="${X(i) - bw / 2}" y="${H - pad.b - bh}" width="${bw}" height="${bh}" fill="#E4572E" opacity="0.35"/>`; });
-  g += `<polyline fill="none" stroke="#1B2A41" stroke-width="3" points="${h.map((x, i) => `${X(i)},${Y(x.avg_reward)}`).join(" ")}"/>`;
-  h.forEach((x, i) => { g += `<circle cx="${X(i)}" cy="${Y(x.avg_reward)}" r="3.5" fill="#1B2A41"/>`; });
-  g += `<text x="${pad.l}" y="${H - 8}" font-size="12" fill="#4A5568">0</text><text x="${W - pad.r}" y="${H - 8}" font-size="12" text-anchor="end" fill="#4A5568">${r.episodes} ${L.tries}</text>`;
-  g += `<text x="${W - pad.r + 6}" y="${pad.t + 10}" font-size="12" fill="#B42318">100%</text><text x="${W - pad.r + 6}" y="${H - pad.b}" font-size="12" fill="#B42318">0%</text>`;
-  g += `<line x1="${pad.l + 8}" x2="${pad.l + 30}" y1="${pad.t + 6}" y2="${pad.t + 6}" stroke="#1B2A41" stroke-width="3"/><text x="${pad.l + 36}" y="${pad.t + 10}" font-size="12">${L.avg}</text>`;
-  g += `<rect x="${pad.l + 150}" y="${pad.t}" width="14" height="12" fill="#E4572E" opacity="0.35"/><text x="${pad.l + 170}" y="${pad.t + 10}" font-size="12">${L.crash}</text>`;
-  $("rlChart").innerHTML = g;
-  $("rlChart").setAttribute("aria-label", L.summary(r.exam));
-  // policy strip: far (left) to the wall (right)
-  const icon = { fast: "⏩", slow: "🐢", stop: "🛑", back: "⏪" };
-  $("rlStrip").innerHTML = r.policy.slice().reverse().map((p) =>
-    `<div class="cell a-${p.best}" title="${p.label}: ${L.act[p.best]}">${icon[p.best]}<small>${p.label.replace(" cm", "")}</small></div>`).join("")
-    + `<div class="wallbar" title="wall"></div>`;
-  $("rlLegend").innerHTML = Object.keys(icon).map((a) => `<span class="cell a-${a}" style="padding:2px 8px">${L.act[a]}</span>`).join("");
-}
-
-function tab(ai) {
-  $("tabLessons").classList.toggle("on", !ai); $("tabAI").classList.toggle("on", ai);
-  document.querySelector("main").classList.toggle("ai", ai);
-  $("lessonView").classList.toggle("hidden", ai); $("aiView").classList.toggle("hidden", !ai);
-  $("list").classList.toggle("hidden", ai);
 }
 
 (async function start() {
@@ -493,21 +282,10 @@ function tab(ai) {
   $("hosts").innerHTML = STATIONS.map((h) => `<option value="${h}">`).join("");
   try { $("host").value = localStorage.getItem("robotHost") || ""; } catch (e) {}
   $("host").onchange = () => { try { localStorage.setItem("robotHost", $("host").value); } catch (e) {} };
-  $("ask").onclick = () => ask(); $("instr").onkeydown = (e) => e.key === "Enter" && ask();
-  $("rlTrain").onclick = trainRL;
-  RLKEYS.forEach(([r]) => ($(r).oninput = showRLValues));
-  $("tabLessons").onclick = () => tab(false); $("tabAI").onclick = () => tab(true);
   $("code").onkeydown = (e) => { if (e.key === "Tab") { e.preventDefault(); const t = e.target, s = t.selectionStart;
     t.value = t.value.slice(0, s) + "    " + t.value.slice(t.selectionEnd); t.selectionStart = t.selectionEnd = s + 4; } };
-  if (location.hash === "#rl") {                 // opens the AI Lab's "Learn by trying" panel and trains once
-    tab(true); $("rlCard").scrollIntoView(); trainRL();
-  }
-  if (location.hash.startsWith("#ai")) {          // e.g. /#ai=forward%2020 opens the AI Lab and asks
-    tab(true);
-    const q = decodeURIComponent(location.hash.slice(4));
-    if (q) ask(q);
-  }
-  openLesson(lessons[0].n);
+  const wanted = +location.hash.slice(1);
+  openLesson(lessons.some((l) => l.n === wanted) ? wanted : lessons[0].n);
 })();
 </script>
 </body>

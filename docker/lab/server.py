@@ -1,21 +1,22 @@
 """
-Robot Lab — the teaching platform for the course. Python standard library only.
+Robot Lab — the teaching platform for this repo's lessons 1-7. Python standard library only.
+
+Trimmed copy of robot-ai-one-junior's docker/lab/server.py: the AI Lab tab
+(/api/junior, Robot AI One Junior) and the lesson-8 reinforcement-learning
+trainer (/api/rl) are removed here, since neither lesson 8 nor lesson 15's
+orchestrator exist in this repo -- see the full course for those.
 
     robotlab lab                    on a Pi or laptop  → http://localhost:8080
     docker compose up               in Docker          → http://localhost:8080
 
 Pages
-  /            student view: lessons 1–10 (notes, code, Run in simulation)
-               and the AI Lab for lessons 11–16 (talk to Robot AI One Junior)
-  /teacher     teacher view: the 10 stations' boot checks
+  /            student view: lessons 1-7 (notes, code, Run in simulation)
+  /teacher     teacher view: the stations' boot checks
 
 API (for other teaching platforms; JSON)
   GET  /api/lessons                 the lessons and their files
   GET  /api/lessons/<n>             one lesson: notes and code
   POST /api/run      {"code", "lesson", "stdin"}   run code on the pretend robot
-  POST /api/junior   {"instruction", "front_mm"}   ask Robot AI One Junior, see every step
-  POST /api/rl       {"crash", "stop_close", "per_cm", "step", "episodes"}
-                                    lesson 8: train by trying, get the reward graph and policy
   GET  /api/status                  this station's last boot check (open to any origin)
   POST /api/upload   {"filename", "code"} + header X-Class-Code
                                     robot stations: SAVE a program into my_programs/.
@@ -26,7 +27,6 @@ Settings (environment variables)
   LAB_TOKEN         if set, POST requests need "Authorization: Bearer <token>"
   LAB_ALLOW_ORIGIN  e.g. https://your-platform.example, to call the API from another site
   LAB_STATIONS      teacher view hosts, default robot-01.local … robot-10.local
-  LAB_OLLAMA_URL    use a language model for the AI Lab instead of offline rules
   LAB_STATUS_ONLY   1 = only share this station's status (robot stations use this)
 
 Student code runs in a separate process, on the pretend robot, with a time limit.
@@ -134,66 +134,6 @@ def run_code(code, lesson=None, stdin=""):
     finally:
         _running.release()
         shutil.rmtree(work, ignore_errors=True)
-
-
-# ------------------------------------------------------------------ junior
-class _MemoryAudit:
-    def __init__(self):
-        self.rows = []
-
-    STEP = re.compile(r"Step\(primitive='(\w+)', params=\{(.*?)\}\)")
-
-    def write(self, event, detail="", agent=""):
-        text = str(detail)
-        if "Step(primitive=" in text:     # show plans the way students write them: DRIVE_FORWARD(cm=40)
-            steps = []
-            for m in self.STEP.finditer(text):
-                params = re.sub(r"'(\w+)': ", r"\1=", m.group(2))
-                steps.append(m.group(1) + "(" + params + ")")
-            text = " → ".join(steps)
-        self.rows.append({"event": event, "agent": agent, "detail": text})
-
-
-class _MemoryRewrites:
-    def lookup(self, _instruction):
-        return None
-
-    def remember(self, *_args):
-        pass
-
-
-def ask_junior(instruction, front_mm=600):
-    """Robot AI One Junior on the pretend robot. Returns every step it took."""
-    from rai1j.agents import OfflineBackend, OllamaBackend
-    from rai1j.director import AutoDirector
-    from rai1j.driver import SimDriver
-    from rai1j.orchestrator import Orchestrator
-
-    url = os.environ.get("LAB_OLLAMA_URL")
-    backend = OllamaBackend(os.environ.get("LAB_OLLAMA_MODEL", "llama3.2:3b"), url) if url else OfflineBackend()
-    audit, said = _MemoryAudit(), []
-    robot = Orchestrator(backend, SimDriver(front_mm=int(front_mm)), AutoDirector(), audit, _MemoryRewrites(),
-                         say=said.append)
-    result = robot.instruct(instruction[:300])
-    return {"ok": result.ok, "message": result.message, "plan": [str(s) for s in result.plan],
-            "ran": result.ran, "steps": audit.rows, "brain": "ollama" if url else "offline rules"}
-
-
-def train_rl(body):
-    """Lesson 8 in the AI Lab: learn by trying, with the rewards the students chose."""
-    sys.path.insert(0, os.path.join(LESSONS, "common"))
-    import qlearn
-    rewards = qlearn.rewards_from({k: body[k] for k in ("crash", "stop_close", "per_cm", "step") if k in body})
-    episodes = max(1, min(5000, int(body.get("episodes", 2000))))
-    table, history = qlearn.train(episodes, rewards, seed=int(body.get("seed", 1)), blocks=20)
-    return {
-        "episodes": episodes,
-        "history": history,
-        "exam": qlearn.exam(table, rewards),
-        "policy": [{"state": s, "label": qlearn.state_label(s), "best": table.best(s),
-                    "q": [round(v, 1) for v in table.q[s]]} for s in range(qlearn.N_STATES)],
-        "actions": qlearn.ACTIONS,
-    }
 
 
 MY_PROGRAMS = os.path.join(REPO, "my_programs")
@@ -319,20 +259,6 @@ class Handler(BaseHTTPRequestHandler):
             lesson = body.get("lesson")
             return self._send(200, run_code(code, int(lesson) if str(lesson).isdigit() else None,
                                             str(body.get("stdin", ""))))
-        if self.path == "/api/rl":
-            try:
-                return self._send(200, train_rl(body))
-            except (TypeError, ValueError) as e:
-                return self._send(400, {"error": f"bad settings: {e}"})
-        if self.path == "/api/junior":
-            text = str(body.get("instruction", "")).strip()
-            if not text:
-                return self._send(400, {"error": "no instruction"})
-            try:
-                front = max(100, min(3000, int(body.get("front_mm", 600))))
-                return self._send(200, ask_junior(text, front))
-            except Exception as e:   # keep the lab running whatever happens
-                return self._send(200, {"ok": False, "message": f"error: {e}", "plan": [], "ran": [], "steps": []})
         return self._send(404, {"error": "not found"})
 
 
