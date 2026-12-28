@@ -97,12 +97,14 @@ From then on, every boot runs the station check. See the result with `robotlab s
 | Make a card the master again | Set `STATION=0`. |
 | "Could not reach robot-04" when sending | Same Wi-Fi as the laptop? Some school networks block `.local` names: use the robot's IP address (on the robot: `hostname -I`). |
 | "Wrong class code" | Check `CLASS_CODE` in that card's `station.txt`. |
+| A card keeps showing a `RobotLab-Setup-...` Wi-Fi network | It has no working Wi-Fi yet. Connect to that network from a phone/laptop and open `http://10.42.0.1/` to give it the real Wi-Fi name/password — see "Ask for Wi-Fi" in `sdcard/PREPARE_SD_CARD.md`. |
 
 ## What install.sh changes
 
 So nothing is hidden:
 - **Packages:** `python3-venv`, `python3-pip`, `python3-numpy`, `python3-picamera2`, `git`.
 - **Serial port:** turns the serial port on and the serial login console off, as the Build HAT needs.
+- **Ask-for-Wi-Fi:** installs `robotlab-wifi-setup.service`, which hosts a temporary Wi-Fi hotspot + a one-page form at every boot, but only while there's no working Wi-Fi connection yet (see `sdcard/PREPARE_SD_CARD.md`).
 - **Python environment:** creates `.venv` in the repo, with `buildhat`, `pytest`, and a TFLite runtime.
 - **Commands and service:** adds `/usr/local/bin/robotlab`, `/etc/robotlab.conf`, and the `robotlab-station` service (gives a cloned card its own identity, then runs the check, every boot) and the `robotlab-status` service (shares only this station's status on port 8080 for the teacher view — it runs no code and shows no lessons).
 - **Boot partition:** copies `station.txt` there if it isn't there yet, and creates `my_programs/` for uploaded programs.
