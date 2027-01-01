@@ -122,7 +122,7 @@ robotlab lesson 1 --sim       # pretend robot, no hardware needed
 robotlab lesson 1 --guided    # simplified fill-in-the-numbers version (Grade 5)
 ```
 
-What it does: runs the motor at a few different speeds (slow, medium, fast, reverse) and asks the big question — **is a fan a robot?** (A robot senses, thinks, and acts; today it only acts.)
+What it does: lists what is plugged into each port, then runs the motor at a few different speeds (slow, medium, fast, reverse) and asks the big question — **is a fan a robot?** (A robot senses, thinks, and acts; today it only acts.)
 
 **Before you run it for real:** predict what you think will happen at speed 20, 50, 100, and a negative speed — then run it and check your prediction against what actually happened.
 

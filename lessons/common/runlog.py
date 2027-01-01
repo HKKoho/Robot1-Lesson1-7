@@ -21,31 +21,46 @@ import time
 # and the notebook must outlive that folder
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", ".."))
 FOLDER = os.path.join(REPO, "my_runs")
-COLUMNS = ["time", "robot", "settings", "predicted_mm", "result_mm", "error_mm", "note"]
+COLUMNS = ["time", "robot", "settings", "predicted", "result", "error", "unit", "note"]
 
 
 def _which_robot():
     return "pretend" if hasattr(sys.modules.get("buildhat"), "WORLD") else "real"
 
 
-def log_run(lesson, settings, predicted, result, note=""):
+def ask_gap(prompt):
+    """Ask for a ruler measurement in mm. The pretend room measures it for you.
+    Returns None if nothing (or not a number) was typed."""
+    world = getattr(sys.modules.get("buildhat"), "WORLD", None)
+    if world is not None:
+        gap = world.start_from()
+        print(f"{prompt} The pretend ruler says {gap}")
+        return gap
+    try:
+        return round(float(input(prompt + " ")))
+    except (ValueError, EOFError):
+        print("No number typed, so this run has no result.")
+        return None
+
+
+def log_run(lesson, settings, predicted, result, note="", unit="mm"):
     """Save one run. result=None means it could not be measured."""
     row = {
         "time": time.strftime("%Y-%m-%d %H:%M:%S"),
         "robot": _which_robot(),
         "settings": " ".join(f"{name}={value}" for name, value in settings.items()),
-        "predicted_mm": predicted,
-        "result_mm": "" if result is None else result,
-        "error_mm": "" if result is None else result - predicted,
+        "predicted": predicted,
+        "result": "" if result is None else result,
+        "error": "" if result is None else result - predicted,
+        "unit": unit,
         "note": note,
     }
     path = os.path.join(FOLDER, f"lesson{lesson:02d}.csv")
     try:
         os.makedirs(FOLDER, exist_ok=True)
-        is_new = not os.path.exists(path)
         with open(path, "a", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, COLUMNS)
-            if is_new:
+            if f.tell() == 0:              # a new file: column names first
                 writer.writeheader()
             writer.writerow(row)
         with open(path, newline="", encoding="utf-8") as f:
@@ -55,8 +70,8 @@ def log_run(lesson, settings, predicted, result, note=""):
         return
 
     same = [r for r in rows if (r["robot"], r["settings"]) == (row["robot"], row["settings"])]
-    results = [float(r["result_mm"]) for r in same if r["result_mm"]]
+    results = [float(r["result"]) for r in same if r["result"]]
     print(f"Saved run {len(same)} with {row['settings']} ({row['robot']} robot) in my_runs/{os.path.basename(path)}")
     if len(results) > 1:
-        print(f"   {len(results)} measured runs: average {sum(results) / len(results):.0f} mm, "
+        print(f"   {len(results)} measured runs: average {sum(results) / len(results):.0f} {unit}, "
               f"lowest {min(results):.0f}, highest {max(results):.0f}")

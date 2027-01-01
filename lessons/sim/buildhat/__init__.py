@@ -12,9 +12,13 @@ Turning on the spot faces a new wall at a new distance.
 Like a real car, the pretend car cannot stop instantly: the distance sensor
 reports a moment late, and after start() or stop() the speed changes gradually.
 So a faster car needs more room. The numbers below are made up to show the
-idea. They are NOT measured from a real robot: measure yours in lesson 4.
+idea. They are NOT measured from a real robot: measure yours in lessons 3 and 4.
+
+The pretend room also remembers where the car is, so lesson 3 can ask how far
+it ended from its start. Every run_for_degrees() lands up to 1% off, as wheels do.
 """
 
+import math
 import os
 import random
 import time
@@ -22,9 +26,10 @@ from collections import deque
 
 FAST = float(os.environ.get("ROBOTLAB_SIM_SPEED", "4"))   # pretend time runs 4x faster
 MM_PER_SPEED_PER_S = 2.0                                   # speed 50 ≈ 10 cm per second
-DEG_PER_SPEED_PER_S = 1.5                                  # spinning at speed 50 ≈ 75° per second
+DEG_PER_SPEED_PER_S = 3.0                                  # spinning at speed 50 ≈ 150° per second
 SENSOR_DELAY_S = 0.1                                       # the distance reading is this old
 SPEED_CHANGE_PER_S = 200.0                                 # braking from speed 100 takes 0.5 s
+MOVE_ERROR = 0.01                                          # a move lands up to 1% off
 SENSOR_NOISE_MM = 3                                        # readings wobble a little
 _rng = random.Random(7)
 _noise = random.Random()                                   # different every run, like a real sensor
@@ -41,7 +46,8 @@ class _World:
         self.targets = {}                       # port -> speed it is heading for
         self.pretend_t = 0.0
         self.seen = deque([(0.0, 500.0)])       # recent (pretend time, front_mm), for the late sensor
-        self.deadlines = {}                     # port -> pretend time when a non-blocking move ends
+        self.remaining = {}                     # port -> pretend seconds left in a run_for_... move
+        self.x = self.y = self.heading = 0.0    # where the car is (mm) and faces (degrees)
         self.turned = 0.0
         self.t = time.monotonic()
         self.brick = 0
@@ -52,10 +58,6 @@ class _World:
         now = time.monotonic()
         dt = (now - self.t) * FAST
         self.t = now
-        for port, end in list(self.deadlines.items()):
-            if now >= end:
-                self.set_speed(port, 0)
-                del self.deadlines[port]
         moving = any(self.speeds.values()) or any(self.targets.values())
         step = max(0.01, dt / 2000) if moving else dt
         while dt > 0:
@@ -66,16 +68,41 @@ class _World:
         """The motor is at this speed now (run_for_... moves, which the HAT controls closely)."""
         self.speeds[port] = self.targets[port] = speed
 
+    def run_for(self, port, speed, seconds):
+        self.set_speed(port, speed)
+        self.remaining[port] = seconds
+
+    def start_from(self):
+        """How far the car is from where the program started, in mm."""
+        return round(math.hypot(self.x, self.y))
+
+    def _wheel(self, port, dt):
+        """Average speed of this wheel over the step, ending a run_for_... move exactly on time."""
+        speed = self.speeds.get(port, 0)
+        if port in self.remaining:
+            left_over = self.remaining[port]
+            self.remaining[port] -= dt
+            if left_over <= dt:
+                del self.remaining[port]
+                self.set_speed(port, 0)
+                speed *= left_over / dt
+        return speed
+
     def _step(self, dt):
         self.pretend_t += dt
         for port, target in self.targets.items():
             change = SPEED_CHANGE_PER_S * dt
             now = self.speeds.get(port, 0)
             self.speeds[port] = min(target, now + change) if target > now else max(target, now - change)
-        left, right = self.speeds.get("A", 0), self.speeds.get("B", 0)
+        left, right = self._wheel("A", dt), self._wheel("B", dt)
+        for port in [p for p in self.remaining if p not in ("A", "B")]:
+            self._wheel(port, dt)
         forward = (right - left) / 2            # wheels face opposite ways
         spin = (right + left) / 2
         self.front_mm = max(0.0, self.front_mm - forward * MM_PER_SPEED_PER_S * dt)
+        self.heading += spin * DEG_PER_SPEED_PER_S * dt
+        self.x += forward * MM_PER_SPEED_PER_S * dt * math.cos(math.radians(self.heading))
+        self.y += forward * MM_PER_SPEED_PER_S * dt * math.sin(math.radians(self.heading))
         self.turned += abs(spin) * DEG_PER_SPEED_PER_S * dt     # degrees turned on the spot
         if self.turned > 30:                                    # facing somewhere new: a new wall
             self.front_mm = 200 + _rng.random() * 600
@@ -92,12 +119,11 @@ class _World:
 WORLD = _World()
 
 
-def _wait(seconds):
-    end = time.monotonic() + seconds / FAST
-    while time.monotonic() < end:
+def _wait(port):
+    """Wait until this motor's run_for_... move is finished."""
+    while port in WORLD.remaining:
         WORLD.update()
         time.sleep(0.01)
-    WORLD.update()
 
 
 class Motor:
@@ -113,13 +139,13 @@ class Motor:
     def start(self, speed=None):
         speed = self.default_speed if speed is None else speed
         WORLD.update()
-        WORLD.deadlines.pop(self.port, None)
+        WORLD.remaining.pop(self.port, None)
         WORLD.targets[self.port] = speed
         _say(f"Motor {self.port}: start({speed})")
 
     def stop(self):
         WORLD.update()
-        WORLD.deadlines.pop(self.port, None)
+        WORLD.remaining.pop(self.port, None)
         WORLD.targets[self.port] = 0
         _say(f"Motor {self.port}: stop()")
 
@@ -127,27 +153,21 @@ class Motor:
         speed = abs(self.default_speed if speed is None else speed)
         _say(f"Motor {self.port}: run_for_degrees({degrees}, speed={speed})")
         sign = 1 if degrees >= 0 else -1
+        really = degrees * (1 + _noise.uniform(-MOVE_ERROR, MOVE_ERROR))
         WORLD.update()
-        WORLD.set_speed(self.port, sign * speed)
-        seconds = abs(degrees) / max(1, speed * 7.2)          # speed 50 ≈ 360°/s
+        WORLD.run_for(self.port, sign * speed, abs(really) / max(1, speed * 7.2))   # speed 50 ≈ 360°/s
         if blocking:
-            _wait(seconds)
-            WORLD.set_speed(self.port, 0)
-        else:
-            WORLD.deadlines[self.port] = time.monotonic() + seconds / FAST
-        self.position += degrees
+            _wait(self.port)
+        self.position += round(really)
 
     def run_for_seconds(self, seconds, speed=None, blocking=True):
         speed = self.default_speed if speed is None else speed
         _say(f"Motor {self.port}: run_for_seconds({seconds}, speed={speed})")
         WORLD.update()
-        WORLD.set_speed(self.port, speed)
+        WORLD.run_for(self.port, speed, seconds)
         self.position += int(speed * 7.2 * seconds)
         if blocking:
-            _wait(seconds)
-            WORLD.set_speed(self.port, 0)
-        else:
-            WORLD.deadlines[self.port] = time.monotonic() + seconds / FAST
+            _wait(self.port)
 
     def run_for_rotations(self, rotations, speed=None, blocking=True):
         self.run_for_degrees(int(rotations * 360), speed, blocking)

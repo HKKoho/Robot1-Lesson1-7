@@ -6,7 +6,14 @@ PREDICT first: what will happen? Then run it and check.
 改 ✏️ 的數字，然後執行。先預測會發生甚麼，再執行看看。
 """
 
-from buildhat import Motor
+from buildhat import Hat, Motor
+
+ports = Hat().get()                 # ask the Build HAT what is plugged in   問 Build HAT 接了甚麼
+for port in "ABCD":
+    print("Port", port, "-", ports[port]["description"] or "nothing 沒有東西")
+
+if ports["A"]["name"] != "Motor":
+    raise SystemExit("Plug a motor into port A, then run again.  請把摩打接到接口 A，再執行。")
 
 fan = Motor("A")
 

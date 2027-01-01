@@ -41,10 +41,10 @@ Camera (lessons 6–7) connects to the Pi's own CSI port directly — it does no
 
 ## The run notebook
 
-Lesson 4 saves every run in `my_runs/lesson04.csv`: settings, prediction, result and error. Run the same settings five times, then change one number. Programs add a line with `log_run(...)` from `common/runlog.py`.
+Lessons 2, 3 and 4 save every run in `my_runs/` (for example `my_runs/lesson04.csv`): settings, prediction, result and error. Run the same settings five times, then change one number. In lesson 3 you type in your ruler measurement, so on the real robot run it in the terminal (`robotlab lesson 3`): the browser's **Run on the real Pi** button cannot wait for you to type. Programs add a line with `log_run(...)` from `common/runlog.py`.
 
 ## The pretend robot
 
-`sim/buildhat/` is a stand-in for the real `buildhat` library, so the same code runs on a laptop. In its pretend room, a wall starts 50 cm in front of the robot. Driving forward brings the wall closer, and turning faces a new wall. The distance reading is slightly late and the car needs time to brake, so a faster car stops closer to the wall. Those numbers are made up to show the idea, not measured from a real robot. Colour readings cycle through red, green, blue and yellow bricks. The force sensor only reports "pressed" on genuine contact (`front_mm <= 5`), independent of whatever the distance sensor reads.
+`sim/buildhat/` is a stand-in for the real `buildhat` library, so the same code runs on a laptop. In its pretend room, a wall starts 50 cm in front of the robot. Driving forward brings the wall closer, and turning faces a new wall. The distance reading is slightly late and the car needs time to brake, so a faster car stops closer to the wall. Those numbers are made up to show the idea, not measured from a real robot. It also tracks where the car is, so lesson 3 can report the gap from the start. Colour readings cycle through red, green, blue and yellow bricks. The force sensor only reports "pressed" on genuine contact (`front_mm <= 5`), independent of whatever the distance sensor reads.
 
 `common/aieye.py` is the camera + Teachable Machine model for lessons 6–7. In simulation, students type the sign instead.
