@@ -116,7 +116,13 @@ export default function App() {
           </nav>
 
           {/* Zone 3: 1 primary action button */}
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-3 shrink-0">
+            <a
+              href="/"
+              className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline whitespace-nowrap shrink-0"
+            >
+              {lang === 'zh' ? '程式編輯器 →' : 'Code Editor →'}
+            </a>
             <button
               type="button"
               onClick={() => setLang((l) => (l === 'en' ? 'zh' : 'en'))}
@@ -179,7 +185,7 @@ export default function App() {
       <footer className="border-t border-slate-200 bg-white mt-12">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
           <span>
-            Robot Lab · {lang === 'zh' ? '第 1–5 課卡通引導原型' : 'Cartoon-Guided Prototype for Lessons 1–5'}
+            Robot Lab · {lang === 'zh' ? '第 1–7 課卡通引導原型' : 'Cartoon-Guided Prototype for Lessons 1–7'}
           </span>
           <a
             href="https://github.com/RoboticLego/Robot1-Lesson1-7"

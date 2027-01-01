@@ -343,7 +343,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
                 {isCompleted ? UI.common.completed[lang] : UI.common.complete[lang]}
               </button>
 
-              {lesson.id < 5 && (
+              {lesson.id < lessons.length && (
                 <button
                   type="button"
                   onClick={() => changeLesson(lesson.id + 1)}

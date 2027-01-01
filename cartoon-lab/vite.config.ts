@@ -4,8 +4,11 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
   return {
+    // Served by docker/lab/server.py under /cartoon/ once built; the dev
+    // server (npm run dev) still runs at the root for local iteration.
+    base: command === 'build' ? '/cartoon/' : '/',
     plugins: [
       react(),
       tailwindcss(),

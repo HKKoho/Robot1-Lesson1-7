@@ -56,6 +56,28 @@ const MiniLessonArt: React.FC<{ id: number; accent: string }> = ({ id, accent })
           <circle cx="36" cy="52" r="5" fill="#334155" stroke="#1E293B" strokeWidth="2" />
         </svg>
       );
+    case 6:
+      return (
+        <svg viewBox="0 0 96 72" className="w-24 h-18 shrink-0" aria-hidden="true">
+          <rect x="18" y="20" width="60" height="40" rx="8" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.5" />
+          <rect x="30" y="12" width="12" height="10" rx="2" fill="#334155" stroke="#1E293B" strokeWidth="2" />
+          <circle cx="48" cy="40" r="14" fill={accent} opacity="0.25" stroke="#1E293B" strokeWidth="2.5" />
+          <circle cx="48" cy="40" r="6" fill={accent} />
+          <rect x="22" y="48" width="10" height="6" rx="2" fill="#22C55E" />
+          <rect x="34" y="48" width="10" height="6" rx="2" fill="#EAB308" opacity="0.6" />
+        </svg>
+      );
+    case 7:
+      return (
+        <svg viewBox="0 0 96 72" className="w-24 h-18 shrink-0" aria-hidden="true">
+          <rect x="14" y="44" width="68" height="16" rx="6" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.5" />
+          <rect x="10" y="36" width="10" height="20" rx="3" fill="#D97706" stroke="#1E293B" strokeWidth="2" />
+          <rect x="76" y="36" width="10" height="20" rx="3" fill="#0284C7" stroke="#1E293B" strokeWidth="2" />
+          <circle cx="48" cy="22" r="10" fill={accent} opacity="0.3" stroke="#1E293B" strokeWidth="2.5" />
+          <circle cx="48" cy="22" r="4" fill={accent} />
+          <path d="M48 32 L48 44" stroke="#1E293B" strokeWidth="2" strokeDasharray="3 3" />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 96 72" className="w-24 h-18 shrink-0" aria-hidden="true">
@@ -77,6 +99,7 @@ export const JourneyView: React.FC<JourneyViewProps> = ({
 }) => {
   const nextLesson = lessons.find((l) => !completedIds.includes(l.id)) || lessons[0];
   const progressCount = completedIds.length;
+  const totalLessons = lessons.length;
 
   return (
     <div className="space-y-10">
@@ -91,8 +114,8 @@ export const JourneyView: React.FC<JourneyViewProps> = ({
             </p>
             <h1 className="text-3xl sm:text-5xl font-bold text-slate-900 leading-[1.12]">
               {lang === 'zh'
-                ? '跟著波圖，玩轉機械人第 1 至 5 課！'
-                : 'Build, predict, and code Lessons 1–5 with Botto.'}
+                ? `跟著波圖，玩轉機械人第 1 至 ${totalLessons} 課！`
+                : `Build, predict, and code Lessons 1–${totalLessons} with Botto.`}
             </h1>
             <p className="text-base text-slate-600 max-w-2xl leading-relaxed">
               {lang === 'zh'
@@ -117,15 +140,15 @@ export const JourneyView: React.FC<JourneyViewProps> = ({
               </button>
               <span className="text-sm font-medium text-slate-600 tabular-nums">
                 {lang === 'zh'
-                  ? `已完成 ${progressCount} / 5 課`
-                  : `${progressCount} of 5 lessons completed`}
+                  ? `已完成 ${progressCount} / ${totalLessons} 課`
+                  : `${progressCount} of ${totalLessons} lessons completed`}
               </span>
             </div>
           </div>
 
           <div className="lg:col-span-5 flex flex-col items-center justify-center bg-sky-50 border-2 border-slate-800 rounded-2xl p-6">
             <div className="animate-float-slow">
-              <BottoMascot mood={progressCount === 5 ? 'excited' : 'happy'} size={156} />
+              <BottoMascot mood={progressCount === totalLessons ? 'excited' : 'happy'} size={156} />
             </div>
             <p className="mt-3 text-center text-sm font-semibold text-slate-800">
               {lang === 'zh'
@@ -141,12 +164,12 @@ export const JourneyView: React.FC<JourneyViewProps> = ({
         </div>
       </section>
 
-      {/* Cartoon Winding Mission Map for Lessons 1-5 */}
+      {/* Cartoon Winding Mission Map for Lessons 1-7 */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              {lang === 'zh' ? '課堂冒險路線（第 1–5 課）' : 'Lesson 1–5 Mission Map'}
+              {lang === 'zh' ? `課堂冒險路線（第 1–${totalLessons} 課）` : `Lesson 1–${totalLessons} Mission Map`}
             </h2>
             <p className="text-sm text-slate-600 mt-1">
               {lang === 'zh'
@@ -158,17 +181,19 @@ export const JourneyView: React.FC<JourneyViewProps> = ({
             <div className="w-32 h-2.5 bg-slate-200 rounded-full overflow-hidden border border-slate-300">
               <div
                 className="h-full bg-emerald-500 transition-all duration-300"
-                style={{ width: `${(progressCount / 5) * 100}%` }}
+                style={{ width: `${(progressCount / totalLessons) * 100}%` }}
               />
             </div>
-            <span className="font-semibold">{Math.round((progressCount / 5) * 100)}%</span>
+            <span className="font-semibold">{Math.round((progressCount / totalLessons) * 100)}%</span>
           </div>
         </div>
 
         <div className="space-y-4">
           {lessons.map((lesson) => {
             const done = completedIds.includes(lesson.id);
-            const portSummary = lesson.ports.map((p) => `Port ${p.port}`).join(', ');
+            const portSummary =
+              lesson.ports.map((p) => `Port ${p.port}`).join(', ') ||
+              (lang === 'zh' ? 'Pi 攝影機' : 'Pi Camera');
             return (
               <button
                 key={lesson.id}

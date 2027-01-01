@@ -65,12 +65,26 @@
   .legend span { display:inline-block; margin-right:14px; font-size:14px; }
   .summary { font-size:17px; font-weight:700; margin:10px 0; }
   @media (max-width: 900px) { .rlcols { grid-template-columns:1fr; } }
+
+  #runLive { background:var(--rust); }
+  .livewrap { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; margin-bottom:10px; }
+  .livecam { width:160px; height:120px; background:#0F1A2C; border-radius:10px; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; color:#8FA3B8; font-size:12px; text-align:center; padding:6px; flex-shrink:0; }
+  .livecam img { width:100%; height:100%; object-fit:cover; }
+  .livemotors { display:flex; gap:14px; }
+  .motordial { width:78px; text-align:center; font-size:12px; font-weight:700; }
+  .motordial .dial { width:56px; height:56px; border-radius:50%; background:white; border:2px solid var(--ink); margin:0 auto 4px; position:relative; }
+  .motordial .dial i { position:absolute; left:50%; top:4px; width:2px; height:24px; background:var(--rust); transform-origin:50% 24px; margin-left:-1px; display:block; }
+  .livesensors { display:flex; flex-direction:column; gap:8px; min-width:180px; flex:1; }
+  .sensorbar { background:#F1ECE0; border-radius:20px; height:14px; overflow:hidden; }
+  .sensorbar > div { background:var(--ok); height:100%; transition:width .2s; }
 </style>
 </head>
 <body>
 <header>
   <h1>🤖 Robot Lab <span id="rangeLabel"></span></h1>
   <button class="right" id="lang" title="Language / 語言">中文</button>
+  <a href="/cartoon/" data-i18n="cartoon">Cartoon Lab →</a>
   <a href="/teacher" data-i18n="teacher">Teacher view →</a>
 </header>
 <main>
@@ -83,6 +97,8 @@
         <div class="bar">
           <select id="file"></select>
           <button class="go" id="run" data-i18n="run">▶ Run on the pretend robot</button>
+          <button class="go hidden" id="runLive" data-i18n="runLive">🔌 Run on the real Pi</button>
+          <button class="ghost hidden" id="stopLive" data-i18n="stopLive">⏹ Stop</button>
           <button class="ghost" id="reset" data-i18n="reset">Reset code</button>
           <button class="ghost" id="toRobot" data-i18n="toRobot">💾 Save or send to robot</button>
         </div>
@@ -105,6 +121,22 @@
         <textarea id="stdin" spellcheck="false" placeholder="For lessons that ask questions, e.g. press Enter" data-i18n-ph="stdinPh"></textarea>
         <p class="tag" style="margin-top:12px" data-i18n="did">What the robot did</p>
         <pre class="out" id="out">Press Run.</pre>
+
+        <div class="card hidden" id="liveBox" style="margin-top:14px">
+          <p class="tag" data-i18n="liveTag">Live Robot — Bits → Atoms → Bits</p>
+          <div class="livewrap">
+            <div class="livecam" id="liveCamBox">
+              <span id="liveCamPlaceholder" data-i18n="noCam">No camera frame yet</span>
+              <img id="liveCam" class="hidden" alt="Live camera frame">
+            </div>
+            <div class="livemotors">
+              <div class="motordial"><div class="dial" id="dialA"><i></i></div><span id="labA">A —</span></div>
+              <div class="motordial"><div class="dial" id="dialB"><i></i></div><span id="labB">B —</span></div>
+            </div>
+            <div class="livesensors" id="liveSensors"></div>
+          </div>
+          <pre class="out" id="liveOut" style="min-height:80px;max-height:220px"></pre>
+        </div>
       </div>
     </div>
   </section>
@@ -116,8 +148,9 @@ const $ = (id) => document.getElementById(id);
 let lessons = [], current = null, original = {};
 
 const ZH = {
-  teacher: "老師版 →",
+  teacher: "老師版 →", cartoon: "卡通版 →",
   run: "▶ 在模擬機械人上執行", reset: "還原程式", toRobot: "💾 儲存或傳送到機械人",
+  runLive: "🔌 在真實 Pi 上執行", stopLive: "⏹ 停止", liveTag: "即時機械人 — 位元 → 實體 → 位元", noCam: "未有攝影機畫面",
   fname: "檔案名稱", save: "💾 儲存到 SD 卡",
   sdHelp: "把檔案複製到 SD 卡 <b>bootfs</b> 磁碟的 <b>my_programs</b> 資料夾。機械人開機時會自動取用，然後輸入 <code>robotlab run 名稱</code>。",
   robot: "機械人", ccode: "班級密碼", send: "📡 經 Wi-Fi 傳送",
@@ -258,6 +291,100 @@ async function run() {
   $("run").disabled = false;
 }
 
+let liveAbort = null, liveSensorEls = {};
+
+async function checkHardware() {
+  let available = false;
+  try { available = !!(await (await fetch("/api/hw_status")).json()).available; } catch (e) {}
+  $("runLive").classList.toggle("hidden", !available);
+}
+
+function resetLiveView() {
+  $("liveCam").classList.add("hidden"); $("liveCam").removeAttribute("src");
+  $("liveCamPlaceholder").classList.remove("hidden");
+  $("dialA").querySelector("i").style.transform = "rotate(0deg)";
+  $("dialB").querySelector("i").style.transform = "rotate(0deg)";
+  $("labA").textContent = "A —"; $("labB").textContent = "B —";
+  $("liveSensors").innerHTML = ""; liveSensorEls = {};
+  $("liveOut").textContent = "";
+}
+
+function sensorRow(key) {
+  if (!liveSensorEls[key]) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = '<div style="font-size:12px;font-weight:700;margin-bottom:2px"></div><div class="sensorbar"><div style="width:0%"></div></div>';
+    $("liveSensors").appendChild(wrap);
+    liveSensorEls[key] = { label: wrap.firstElementChild, bar: wrap.querySelector(".sensorbar > div") };
+  }
+  return liveSensorEls[key];
+}
+
+function handleLiveEvent(evt) {
+  if (evt.type === "motor" && (evt.port === "A" || evt.port === "B")) {
+    const dial = $("dial" + evt.port), lab = $("lab" + evt.port);
+    dial.querySelector("i").style.transform = `rotate(${(evt.position || 0) % 360}deg)`;
+    lab.textContent = `${evt.port} ${Math.round(evt.position || 0)}° · ${evt.speed ?? 0}`;
+  } else if (evt.type === "distance") {
+    const row = sensorRow("dist" + evt.port);
+    row.bar.style.width = Math.max(0, Math.min(100, (evt.mm || 0) / 5)) + "%";
+    row.label.textContent = (LANG === "zh" ? `距離 (${evt.port})：` : `Distance (${evt.port}): `) + evt.mm + " mm";
+  } else if (evt.type === "force") {
+    const row = sensorRow("force" + evt.port);
+    row.bar.style.width = evt.pressed ? "100%" : "0%";
+    row.label.textContent = (LANG === "zh" ? `力量感應 (${evt.port})：` : `Force (${evt.port}): `) + (evt.pressed ? (LANG === "zh" ? "壓下" : "pressed") : (LANG === "zh" ? "沒有" : "not pressed"));
+  } else if (evt.type === "colour") {
+    const row = sensorRow("colour" + evt.port), rgb = evt.rgb || [0, 0, 0];
+    row.bar.style.width = "100%"; row.bar.style.background = `rgb(${rgb.join(",")})`;
+    row.label.textContent = (LANG === "zh" ? `顏色感應 (${evt.port})：` : `Colour (${evt.port}): `) + `(${rgb.join(", ")})`;
+  } else if (evt.type === "camera") {
+    if (evt.frame) { $("liveCam").src = evt.frame; $("liveCam").classList.remove("hidden"); $("liveCamPlaceholder").classList.add("hidden"); }
+    $("liveOut").textContent += `👁 ${evt.sign} (${Math.round((evt.confidence || 0) * 100)}%)\n`;
+    $("liveOut").scrollTop = $("liveOut").scrollHeight;
+  } else if (evt.type === "log") {
+    $("liveOut").textContent += evt.line + "\n"; $("liveOut").scrollTop = $("liveOut").scrollHeight;
+  } else if (evt.type === "error") {
+    $("liveOut").textContent += "✗ " + evt.message + "\n";
+  } else if (evt.type === "done") {
+    $("liveOut").textContent += (evt.exit_code === 0 ? M().finished.trim() : M().error(evt.exit_code).trim()) + "\n";
+  }
+}
+
+async function runLive() {
+  $("liveBox").classList.remove("hidden");
+  resetLiveView();
+  $("runLive").disabled = true; $("stopLive").classList.remove("hidden");
+  liveAbort = new AbortController();
+  try {
+    const res = await fetch("/api/run_live", {
+      method: "POST", headers: { "Content-Type": "application/json" }, signal: liveAbort.signal,
+      body: JSON.stringify({ code: $("code").value, lesson: current.n, stdin: $("stdin").value }),
+    });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      $("liveOut").textContent = "✗ " + (j.error || res.status);
+    } else {
+      const reader = res.body.getReader(), decoder = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, idx); buf = buf.slice(idx + 1);
+          if (line.trim()) { try { handleLiveEvent(JSON.parse(line)); } catch (e) {} }
+        }
+      }
+    }
+  } catch (e) {
+    if (e.name !== "AbortError") $("liveOut").textContent += "✗ " + e + "\n";
+  }
+  $("runLive").disabled = false; $("stopLive").classList.add("hidden");
+  liveAbort = null;
+}
+
+function stopLive() { if (liveAbort) liveAbort.abort(); }
+
 function lessonTitle(l) {
   if (LANG === "zh" && ZH_TITLES[l.n]) return ZH_TITLES[l.n];
   return l.title.replace(/^Lesson \d+ · /, "").split("  —  ")[0].split(" · ")[0].replace(/ \(teacher demo\)$/, "");
@@ -277,6 +404,8 @@ function drawList() {
   applyLang();
   $("lang").onclick = () => { LANG = LANG === "zh" ? "en" : "zh"; try { localStorage.setItem("labLang", LANG); } catch (e) {} applyLang(); };
   $("file").onchange = showFile; $("reset").onclick = showFile; $("run").onclick = run;
+  $("runLive").onclick = runLive; $("stopLive").onclick = stopLive;
+  checkHardware();
   $("toRobot").onclick = () => $("sendBox").classList.toggle("hidden");
   $("save").onclick = saveForSD; $("send").onclick = sendToRobot;
   $("hosts").innerHTML = STATIONS.map((h) => `<option value="${h}">`).join("");

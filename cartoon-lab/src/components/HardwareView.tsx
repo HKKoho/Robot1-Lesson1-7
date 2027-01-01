@@ -142,7 +142,7 @@ export const HardwareView: React.FC<HardwareViewProps> = ({ lang }) => {
       {/* Port A-D Mapping Table from lessons/README.md */}
       <div className="comic-card-soft rounded-2xl p-5 sm:p-6 overflow-x-auto">
         <h2 className="font-display font-semibold text-lg text-slate-900 mb-3">
-          {lang === 'zh' ? '接口 A–D 接線一覽（第 1–5 課）' : 'Build HAT Port Reference (Lessons 1–5)'}
+          {lang === 'zh' ? '接口 A–D 接線一覽（第 1–7 課）' : 'Build HAT Port Reference (Lessons 1–7)'}
         </h2>
         <table className="w-full text-sm text-left border-collapse">
           <thead>
@@ -156,12 +156,12 @@ export const HardwareView: React.FC<HardwareViewProps> = ({ lang }) => {
             <tr>
               <td className="py-2.5 pr-4 font-mono font-bold text-sky-700">Port A</td>
               <td className="py-2.5 pr-4">{lang === 'zh' ? '風扇摩打 / 指針摩打 / 左輪摩打' : 'Fan motor / Pointer motor / Left wheel motor'}</td>
-              <td className="py-2.5 text-slate-600">{lang === 'zh' ? '第 1、2、3、4 課' : 'Lessons 1, 2, 3, 4'}</td>
+              <td className="py-2.5 text-slate-600">{lang === 'zh' ? '第 1、2、3、4、7 課' : 'Lessons 1, 2, 3, 4, 7'}</td>
             </tr>
             <tr>
               <td className="py-2.5 pr-4 font-mono font-bold text-amber-700">Port B</td>
               <td className="py-2.5 pr-4">{lang === 'zh' ? '右輪摩打' : 'Right wheel motor'}</td>
-              <td className="py-2.5 text-slate-600">{lang === 'zh' ? '第 3、4 課' : 'Lessons 3, 4'}</td>
+              <td className="py-2.5 text-slate-600">{lang === 'zh' ? '第 3、4、7 課' : 'Lessons 3, 4, 7'}</td>
             </tr>
             <tr>
               <td className="py-2.5 pr-4 font-mono font-bold text-emerald-700">Port C</td>
@@ -172,6 +172,11 @@ export const HardwareView: React.FC<HardwareViewProps> = ({ lang }) => {
               <td className="py-2.5 pr-4 font-mono font-bold text-rose-700">Port D</td>
               <td className="py-2.5 pr-4">{lang === 'zh' ? '力量感應器（後備）或顏色感應器' : 'Force sensor (bump backup) or Colour sensor'}</td>
               <td className="py-2.5 text-slate-600">{lang === 'zh' ? '第 4、5 課' : 'Lessons 4, 5'}</td>
+            </tr>
+            <tr>
+              <td className="py-2.5 pr-4 font-mono font-bold text-purple-700">{lang === 'zh' ? 'Pi 攝影機' : 'Pi Camera'}</td>
+              <td className="py-2.5 pr-4">{lang === 'zh' ? '不插 Build HAT，接 Pi 的 CSI 相機接口' : 'Not a Build HAT port — plugs into the Pi’s own CSI camera connector'}</td>
+              <td className="py-2.5 text-slate-600">{lang === 'zh' ? '第 6、7 課' : 'Lessons 6, 7'}</td>
             </tr>
           </tbody>
         </table>

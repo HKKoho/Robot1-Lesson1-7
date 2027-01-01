@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, RotateCcw, Download, Code2, EyeOff, Sun, Moon, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { Lang, LessonData, UI } from '../data/lessons';
+import { BiText, Lang, LessonData, UI } from '../data/lessons';
 
 interface SimulatorProps {
   lesson: LessonData;
@@ -1340,6 +1340,394 @@ const ColourSim: React.FC<SimulatorProps> = ({ lesson, lang, mode, onModeChange,
   );
 };
 
+/* ---------------- LESSON 6: TEACH THE MACHINE (HAND SIGN CLASSIFIER) ---------------- */
+type Sign = 'forward' | 'left' | 'right' | 'stop' | 'nothing';
+const SIGNS: Sign[] = ['forward', 'left', 'right', 'stop', 'nothing'];
+const SIGN_LABEL: Record<Sign, BiText> = {
+  forward: { en: 'Forward', zh: '前進' },
+  left: { en: 'Left', zh: '左轉' },
+  right: { en: 'Right', zh: '右轉' },
+  stop: { en: 'Stop', zh: '停止' },
+  nothing: { en: 'Nothing (empty)', zh: 'Nothing（空背景）' },
+};
+const bar20 = (confidence: number) => '█'.repeat(Math.max(0, Math.min(20, Math.round(confidence * 20))));
+const pct0 = (confidence: number) => `${Math.round(confidence * 100)}%`;
+
+const GestureSim: React.FC<SimulatorProps> = ({ lesson, lang, mode, onModeChange, onRunComplete }) => {
+  const [sign, setSign] = useState<Sign | null>(null);
+  const [confidence, setConfidence] = useState<number | null>(null);
+  const [strangerHand, setStrangerHand] = useState(false);
+  const [dimLight, setDimLight] = useState(false);
+  const [farAway, setFarAway] = useState(false);
+  const [logs, setLogs] = useState<string[]>(['  [sim] No camera: type a sign (for example forward, stop, left), or quit.']);
+
+  const allowedSigns = mode === 'guided' ? (['forward', 'stop'] as Sign[]) : SIGNS;
+
+  const see = (s: Sign) => {
+    const base = s === 'nothing' ? 0.9 : 0.95;
+    const penalty = (strangerHand ? 0.18 : 0) + (dimLight ? 0.15 : 0) + (farAway ? 0.2 : 0);
+    const jitter = (Math.random() - 0.5) * 0.06;
+    const conf = Math.max(0.08, Math.min(0.99, base - penalty + jitter));
+    setSign(s);
+    setConfidence(conf);
+    const line =
+      mode === 'guided'
+        ? `${s} ${pct0(conf)} sure`
+        : `  ${s.padEnd(10)} ${pct0(conf).padStart(4)}  ${bar20(conf)}`;
+    setLogs((l) => [...l.slice(-7), line]);
+    onRunComplete?.();
+  };
+
+  const reset = () => {
+    setSign(null);
+    setConfidence(null);
+    setStrangerHand(false);
+    setDimLight(false);
+    setFarAway(false);
+    setLogs(['  [sim] No camera: type a sign (for example forward, stop, left), or quit.']);
+  };
+
+  const code =
+    mode === 'guided'
+      ? `from aieye import AIEye\n\neye = AIEye()\nSIGNS_TO_TRY = ["forward", "stop"]   # ✏️ add "left" and "right" once these work\n\nprint("Show me a sign. Ctrl+C to finish.")\nwhile True:\n    sign, confidence = eye.see()\n    if sign == "quit":\n        break\n    print(sign, f"{confidence:.0%} sure")`
+      : lesson.fullCode;
+
+  const confColor = confidence === null ? '#94A3B8' : confidence >= 0.8 ? '#059669' : confidence >= 0.5 ? '#D97706' : '#DC2626';
+
+  return (
+    <Shell
+      lang={lang}
+      mode={mode}
+      onModeChange={onModeChange}
+      running={false}
+      onRun={() => see(sign ?? 'forward')}
+      runLabel={lang === 'zh' ? '再做一次手勢' : 'Show Sign Again'}
+      onReset={reset}
+      logs={logs}
+      code={code}
+      downloadName={`lesson06_${mode === 'guided' ? 'check_model_guided.py' : 'check_model.py'}`}
+      stage={
+        <>
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+            <span className="font-semibold text-slate-800">
+              {lang === 'zh' ? 'Pi 攝影機 · AI 手勢分類器' : 'Pi Camera · AI Hand-Sign Classifier'}
+            </span>
+            <span className="inline-flex items-center gap-1 font-semibold">
+              {(strangerHand || dimLight || farAway) ? <AlertTriangle className="w-3.5 h-3.5 text-amber-600" /> : <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+              {lang === 'zh' ? (strangerHand || dimLight || farAway ? '有干擾' : '正常環境') : (strangerHand || dimLight || farAway ? 'Conditions degraded' : 'Normal conditions')}
+            </span>
+          </div>
+
+          <div className="flex-1 flex items-center justify-center py-2">
+            <svg viewBox="0 0 300 200" className="w-full max-w-[300px] h-auto" aria-label="Camera viewfinder showing the chosen hand sign">
+              <rect x="14" y="14" width="272" height="172" rx="14" fill={dimLight ? '#1E293B' : '#F8FAFC'} stroke="#1E293B" strokeWidth="3.5" />
+              {/* corner brackets like a camera viewfinder */}
+              {[[24, 24, 1, 1], [276, 24, -1, 1], [24, 176, 1, -1], [276, 176, -1, -1]].map(([x, y, sx, sy], i) => (
+                <path key={i} d={`M ${x} ${y + 16 * (sy as number)} L ${x} ${y} L ${x + 16 * (sx as number)} ${y}`} fill="none" stroke="#38BDF8" strokeWidth="3" strokeLinecap="round" />
+              ))}
+              <text x="150" y="44" textAnchor="middle" fontSize="12" fontWeight="700" fill={dimLight ? '#94A3B8' : '#475569'} fontFamily="IBM Plex Mono, monospace">
+                {sign ? SIGN_LABEL[sign][lang] : lang === 'zh' ? '未選擇手勢' : 'No sign yet'}
+              </text>
+
+              <g transform="translate(150, 112)" opacity={farAway ? 0.45 : 1} style={{ transform: farAway ? 'translate(150px,112px) scale(0.72)' : 'translate(150px,112px) scale(1)' }}>
+                {sign === 'nothing' || sign === null ? (
+                  <circle cx="0" cy="0" r="3" fill="#475569" opacity="0.4" />
+                ) : sign === 'stop' ? (
+                  <g>
+                    <rect x="-26" y="-46" width="52" height="64" rx="16" fill={strangerHand ? '#FBCFE8' : '#FDE68A'} stroke="#1E293B" strokeWidth="3" />
+                    {[-18, -6, 6, 18].map((x) => (
+                      <rect key={x} x={x - 4} y="-62" width="8" height="24" rx="4" fill={strangerHand ? '#FBCFE8' : '#FDE68A'} stroke="#1E293B" strokeWidth="2.5" />
+                    ))}
+                  </g>
+                ) : sign === 'forward' ? (
+                  <g>
+                    <rect x="-10" y="-10" width="20" height="50" rx="8" fill={strangerHand ? '#FBCFE8' : '#FDE68A'} stroke="#1E293B" strokeWidth="3" />
+                    <polygon points="0,-56 -20,-20 20,-20" fill="#10B981" stroke="#1E293B" strokeWidth="2.5" />
+                  </g>
+                ) : sign === 'left' ? (
+                  <g>
+                    <rect x="-50" y="-10" width="50" height="20" rx="8" fill={strangerHand ? '#FBCFE8' : '#FDE68A'} stroke="#1E293B" strokeWidth="3" />
+                    <polygon points="-56,0 -20,-20 -20,20" fill="#10B981" stroke="#1E293B" strokeWidth="2.5" />
+                  </g>
+                ) : (
+                  <g>
+                    <rect x="0" y="-10" width="50" height="20" rx="8" fill={strangerHand ? '#FBCFE8' : '#FDE68A'} stroke="#1E293B" strokeWidth="3" />
+                    <polygon points="56,0 20,-20 20,20" fill="#10B981" stroke="#1E293B" strokeWidth="2.5" />
+                  </g>
+                )}
+              </g>
+            </svg>
+          </div>
+
+          <div className="space-y-1.5 border-t border-slate-200 pt-2.5">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span>{lang === 'zh' ? '信心' : 'Confidence'}</span>
+              <span className="font-mono tabular-nums" style={{ color: confColor }}>
+                {confidence === null ? '—' : pct0(confidence)}
+              </span>
+            </div>
+            <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-300">
+              <div className="h-full transition-all duration-300" style={{ width: `${confidence ? confidence * 100 : 0}%`, backgroundColor: confColor }} />
+            </div>
+          </div>
+        </>
+      }
+      controls={
+        <div className="space-y-4">
+          <div>
+            <p className="text-sm font-semibold text-slate-800 mb-2">
+              {lang === 'zh' ? '1. 做一個手勢' : '1. Show a sign'}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {SIGNS.map((s) => {
+                const enabled = allowedSigns.includes(s);
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={!enabled}
+                    onClick={() => see(s)}
+                    title={enabled ? undefined : (lang === 'zh' ? '✏️ 初級版未加入此手勢' : '✏️ Not in SIGNS_TO_TRY yet')}
+                    className={`px-3 py-2 rounded-xl border-2 text-xs font-semibold transition-transform ${
+                      !enabled
+                        ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed'
+                        : sign === s
+                        ? 'bg-purple-600 text-white border-purple-800'
+                        : 'bg-white text-slate-800 border-slate-800 hover:bg-slate-50 active:translate-y-0.5'
+                    }`}
+                  >
+                    {SIGN_LABEL[s][lang]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-slate-800">
+              {lang === 'zh' ? '2. 試試騙倒 AI' : '2. Try to fool the AI'}
+            </p>
+            {[
+              { v: strangerHand, set: setStrangerHand, en: "Someone else's hand", zh: '別人的手' },
+              { v: dimLight, set: setDimLight, en: 'Dim lights', zh: '調暗燈光' },
+              { v: farAway, set: setFarAway, en: 'Stand far away', zh: '站遠一點' },
+            ].map((t) => (
+              <button
+                key={t.en}
+                type="button"
+                onClick={() => t.set((x: boolean) => !x)}
+                className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl border-2 text-xs font-semibold transition-colors ${
+                  t.v ? 'bg-amber-50 border-amber-500 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <span>{lang === 'zh' ? t.zh : t.en}</span>
+                <span className="font-mono">{t.v ? 'ON' : 'OFF'}</span>
+              </button>
+            ))}
+          </div>
+
+          <p className="text-xs text-slate-600 leading-relaxed">
+            {lang === 'zh'
+              ? '試試同一個手勢，開關每個干擾選項，看看信心百分比怎樣下跌。'
+              : 'Try the same sign with each toggle on and off, and watch the confidence number drop.'}
+          </p>
+        </div>
+      }
+    />
+  );
+};
+
+/* ---------------- LESSON 7: AI DRIVER (AI SUGGESTS, CODE DECIDES) ---------------- */
+const AIDriverSim: React.FC<SimulatorProps> = ({ lesson, lang, mode, onModeChange, onRunComplete }) => {
+  const [sign, setSign] = useState<Sign>('stop');
+  const [confidencePct, setConfidencePct] = useState(92);
+  const [sureEnoughPct, setSureEnoughPct] = useState(80);
+  const [lastSign, setLastSign] = useState<Sign | null>(null);
+  const [applied, setApplied] = useState<Sign>('stop');
+  const [logs, setLogs] = useState<string[]>(['  [sim] Motor plugged into port A', '  [sim] Motor plugged into port B']);
+
+  const threshold = mode === 'guided' ? 80 : sureEnoughPct;
+  const allowedSigns = mode === 'guided' ? (['forward', 'left', 'right', 'stop'] as Sign[]) : SIGNS;
+  const wiredSigns = mode === 'guided' ? (['forward', 'stop'] as Sign[]) : SIGNS;
+
+  const drive = () => {
+    const confidence = confidencePct / 100;
+    if (sign === 'stop') {
+      setApplied('stop');
+      setLogs((l) => [...l.slice(-7), '  stop (always allowed, even unsure)']);
+    } else if (!wiredSigns.includes(sign)) {
+      setLogs((l) => [...l.slice(-7), `  ✏️ "${sign}" is not wired up yet in Guided mode`]);
+    } else if (confidence < threshold / 100) {
+      setLogs((l) => [...l.slice(-7), `  not sure enough (${confidencePct}% < ${threshold}%) — keeps doing what it was doing`]);
+    } else if (sign === lastSign) {
+      setLogs((l) => [...l.slice(-7), `  ${sign} again — already doing that, ignored`]);
+    } else {
+      setApplied(sign);
+      setLogs((l) => [...l.slice(-7), `  ${sign} (${confidencePct}% sure)`]);
+    }
+    setLastSign(sign);
+    onRunComplete?.();
+  };
+
+  const reset = () => {
+    setSign('stop');
+    setApplied('stop');
+    setLastSign(null);
+    setConfidencePct(92);
+    setSureEnoughPct(80);
+    setLogs(['  [sim] Motor plugged into port A', '  [sim] Motor plugged into port B']);
+  };
+
+  const code =
+    mode === 'guided'
+      ? `from buildhat import Motor\nfrom aieye import AIEye\n\nleft = Motor("A")\nright = Motor("B")\neye = AIEye()\nSURE_ENOUGH = 0.80   # ✏️ try 0.30, then 0.99. What happens?\n\nwhile True:\n    sign, confidence = eye.see()\n    if confidence < SURE_ENOUGH:\n        continue                      # not sure: do nothing\n    if sign == "forward":\n        left.start(-30)\n        right.start(30)\n    # ✏️ add:  elif sign == "left":   both motors start(30)\n    # ✏️ add:  elif sign == "right":  both motors start(-30)\n    else:\n        left.stop()\n        right.stop()`
+      : lesson.fullCode;
+
+  const wheelColor = (side: 'left' | 'right') => {
+    if (applied === 'stop' || applied === 'nothing') return '#94A3B8';
+    if (applied === 'forward') return '#10B981';
+    if (applied === 'left') return side === 'left' ? '#0891B2' : '#67E8F9';
+    return side === 'right' ? '#0891B2' : '#67E8F9';
+  };
+
+  const heading = applied === 'left' ? -35 : applied === 'right' ? 35 : 0;
+
+  return (
+    <Shell
+      lang={lang}
+      mode={mode}
+      onModeChange={onModeChange}
+      running={false}
+      onRun={drive}
+      runLabel={lang === 'zh' ? '送出手勢' : 'Send Sign'}
+      onReset={reset}
+      logs={logs}
+      code={code}
+      downloadName={`lesson07_${mode === 'guided' ? 'guided_hand_sign_driver.py' : 'hand_sign_driver.py'}`}
+      stage={
+        <>
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+            <span className="font-semibold text-slate-800">
+              {lang === 'zh' ? '接口 A (左) + B (右) · AI 駕駛' : 'Port A (Left) + B (Right) · AI Driving'}
+            </span>
+            <span className="font-mono tabular-nums">
+              {lang === 'zh' ? '現時動作' : 'Applied'}: {SIGN_LABEL[applied][lang]}
+            </span>
+          </div>
+
+          <div className="flex-1 flex items-center justify-center py-2">
+            <svg viewBox="0 0 300 200" className="w-full max-w-[300px] h-auto" aria-label="Top-down AI-driven two-wheel robot">
+              <g style={{ transform: `translate(150px, 100px) rotate(${heading}deg)`, transition: 'transform 400ms cubic-bezier(0.22,1,0.36,1)' }}>
+                <rect x="-22" y="-14" width="8" height="28" rx="3" fill={wheelColor('left')} stroke="#1E293B" strokeWidth="2" />
+                <rect x="14" y="-14" width="8" height="28" rx="3" fill={wheelColor('right')} stroke="#1E293B" strokeWidth="2" />
+                <rect x="-16" y="-22" width="32" height="44" rx="8" fill="#FFFFFF" stroke="#1E293B" strokeWidth="3" />
+                <polygon points="0,-30 -7,-16 7,-16" fill={applied === 'stop' || applied === 'nothing' ? '#CBD5E1' : '#10B981'} stroke="#1E293B" strokeWidth="2" />
+                <circle cx="0" cy="6" r="9" fill="#0F172A" />
+                <circle cx="0" cy="6" r="4" fill="#38BDF8" />
+              </g>
+              <text x="150" y="182" textAnchor="middle" fontSize="11" fontWeight="700" fontFamily="IBM Plex Mono, monospace" fill="#475569">
+                {lang === 'zh' ? '(從上方俯視)' : '(top-down view)'}
+              </text>
+            </svg>
+          </div>
+
+          <div className="space-y-1.5 border-t border-slate-200 pt-2.5">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span>{lang === 'zh' ? `信心 vs SURE_ENOUGH (${threshold}%)` : `Confidence vs SURE_ENOUGH (${threshold}%)`}</span>
+              <span className="font-mono tabular-nums" style={{ color: confidencePct >= threshold ? '#059669' : '#DC2626' }}>
+                {confidencePct}%
+              </span>
+            </div>
+            <div className="relative w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-300">
+              <div
+                className="h-full transition-all duration-300"
+                style={{ width: `${confidencePct}%`, backgroundColor: confidencePct >= threshold ? '#059669' : '#DC2626' }}
+              />
+              <div className="absolute top-0 bottom-0 w-0.5 bg-slate-900" style={{ left: `${threshold}%` }} />
+            </div>
+          </div>
+        </>
+      }
+      controls={
+        <div className="space-y-4">
+          <div>
+            <p className="text-sm font-semibold text-slate-800 mb-2">
+              {lang === 'zh' ? '1. AI 看到的手勢' : '1. What the AI sees'}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {SIGNS.map((s) => {
+                const enabled = allowedSigns.includes(s);
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    disabled={!enabled}
+                    onClick={() => setSign(s)}
+                    title={enabled ? undefined : (lang === 'zh' ? '✏️ 初級版未加入此手勢' : '✏️ Not wired up in Guided mode')}
+                    className={`px-3 py-2 rounded-xl border-2 text-xs font-semibold transition-transform ${
+                      !enabled
+                        ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed'
+                        : sign === s
+                        ? 'bg-cyan-600 text-white border-cyan-800'
+                        : 'bg-white text-slate-800 border-slate-800 hover:bg-slate-50 active:translate-y-0.5'
+                    }`}
+                  >
+                    {SIGN_LABEL[s][lang]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div className="flex justify-between text-sm font-semibold mb-1">
+              <label htmlFor="conf-slider">{lang === 'zh' ? '信心 (confidence)' : 'confidence'}</label>
+              <span className="font-mono tabular-nums text-cyan-700">{confidencePct}%</span>
+            </div>
+            <input
+              id="conf-slider"
+              type="range"
+              min={0}
+              max={99}
+              value={confidencePct}
+              onChange={(e) => setConfidencePct(Number(e.target.value))}
+              className="w-full accent-cyan-600"
+            />
+          </div>
+
+          {mode === 'full' ? (
+            <div>
+              <div className="flex justify-between text-sm font-semibold mb-1">
+                <label htmlFor="sure-slider">SURE_ENOUGH</label>
+                <span className="font-mono tabular-nums text-cyan-700">{sureEnoughPct}%</span>
+              </div>
+              <input
+                id="sure-slider"
+                type="range"
+                min={10}
+                max={99}
+                value={sureEnoughPct}
+                onChange={(e) => setSureEnoughPct(Number(e.target.value))}
+                className="w-full accent-cyan-600"
+              />
+            </div>
+          ) : (
+            <p className="text-xs text-slate-600">
+              {lang === 'zh' ? 'SURE_ENOUGH 在初級版固定為 80%。' : 'SURE_ENOUGH is fixed at 80% in Guided mode.'}
+            </p>
+          )}
+
+          <p className="text-xs text-slate-600 leading-relaxed">
+            {lang === 'zh'
+              ? '按「送出手勢」看看車子反應。記住：「stop」永遠有效；同一個手勢連續送出兩次會被忽略。'
+              : 'Press "Send Sign" to see how the car reacts. Remember: "stop" always works, and sending the same sign twice in a row is ignored.'}
+          </p>
+        </div>
+      }
+    />
+  );
+};
+
 export const LessonSimulator: React.FC<SimulatorProps> = (props) => {
   switch (props.lesson.id) {
     case 1:
@@ -1352,6 +1740,10 @@ export const LessonSimulator: React.FC<SimulatorProps> = (props) => {
       return <WallSim {...props} />;
     case 5:
       return <ColourSim {...props} />;
+    case 6:
+      return <GestureSim {...props} />;
+    case 7:
+      return <AIDriverSim {...props} />;
     default:
       return null;
   }

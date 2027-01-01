@@ -913,6 +913,370 @@ for _ in range(4):
     print(f"   I think it is {colour.upper()} (difference {how_far}, smaller = surer)")`,
     cliCommand: 'robotlab lesson 5',
   },
+  {
+    id: 6,
+    slug: '06_teach_the_machine',
+    filenameGuided: 'check_model.py',
+    filenameFull: 'check_model.py',
+    title: {
+      en: 'Teach the machine',
+      zh: '教導機器',
+    },
+    subtitle: {
+      en: 'Train an AI With Your Own Hand Signs',
+      zh: '用你自己的手勢訓練 AI',
+    },
+    duration: {
+      en: '20 min',
+      zh: '20 分鐘',
+    },
+    accent: '#9333EA',
+    accentSoft: '#F3E8FF',
+    bigIdea: {
+      en: 'An AI is TRAINED with examples, not programmed with rules. Today: no motors, just watch the AI guess.',
+      zh: 'AI 是用例子「訓練」出來的，不是寫死規則。今天不駁摩打，只看 AI 怎樣猜。',
+    },
+    aiThread: {
+      en: 'Fairness: if the model only ever saw ONE student’s hand, is it fair to everyone else in class?',
+      zh: '公平性：如果模型只看過一位同學的手，對班上其他人公平嗎？',
+    },
+    senseThinkAct: {
+      sense: true,
+      think: true,
+      act: false,
+    },
+    storyPanels: [
+      {
+        speaker: 'botto',
+        mood: 'excited',
+        line: {
+          en: 'No LEGO today! We train my new camera eye on https://teachablemachine.withgoogle.com with YOUR hand signs.',
+          zh: '今天不用 LEGO！我們在 https://teachablemachine.withgoogle.com 用你的手勢，訓練我的新攝影機眼睛。',
+        },
+      },
+      {
+        speaker: 'botto',
+        mood: 'teaching',
+        line: {
+          en: 'Five classes: forward, stop, left, right, and nothing (empty background!). Without "nothing" I must always pick a sign, even when you are just walking past.',
+          zh: '五個分類：forward、stop、left、right，還有 nothing（空背景）！沒有 nothing，就算你只是路過，我都一定要亂猜一個手勢。',
+        },
+      },
+      {
+        speaker: 'botto',
+        mood: 'thinking',
+        line: {
+          en: 'After training, export it as a TensorFlow Lite file and I will show you a confidence bar, not a certainty — try to fool me!',
+          zh: '訓練完畢後，匯出做 TensorFlow Lite 檔案，我會顯示信心百分比，不是肯定答案——試試騙倒我吧！',
+        },
+      },
+    ],
+    buildSteps: [
+      {
+        en: 'On a laptop: open Teachable Machine → Image Project → Standard image model.',
+        zh: '在電腦上：打開 Teachable Machine → Image Project → Standard image model。',
+      },
+      {
+        en: 'Make 5 classes named exactly forward, stop, left, right, nothing — record 100+ photos each.',
+        zh: '建立 5 個分類，名稱必須是 forward、stop、left、right、nothing——每個拍 100 張以上。',
+      },
+      {
+        en: 'Click Train, then Export → TensorFlow Lite → Floating point, and copy the .tflite + labels.txt to the Pi.',
+        zh: '按 Train 訓練，再 Export → TensorFlow Lite → Floating point，把 .tflite 和 labels.txt 複製到 Pi。',
+      },
+    ],
+    ports: [],
+    predictQuestion: {
+      en: 'Why does the class list include "nothing" as well as the four hand signs?',
+      zh: '為甚麼分類列表除了四個手勢，還要加一個「nothing」？',
+    },
+    predictHint: {
+      en: 'Think about what the camera sees between signs — an empty room, or someone just walking by.',
+      zh: '想一想在做手勢之間，鏡頭看到甚麼——空蕩蕩的房間，或者有人路過。',
+    },
+    predictOptions: [
+      {
+        id: 'forced',
+        label: { en: 'Without it, the AI would be FORCED to pick a real sign for an empty room', zh: '沒有它，AI 看到空房間也一定要亂猜一個真實手勢' },
+        correct: true,
+        feedback: {
+          en: 'Exactly! A classifier always outputs its BEST guess among its trained classes — "nothing" gives it a safe, honest answer for "none of the above."',
+          zh: '答對了！分類器永遠要在已訓練的分類中選一個「最似」的答案——「nothing」就是給它一個誠實的「以上皆非」選項。',
+        },
+      },
+      {
+        id: 'speed',
+        label: { en: 'It makes the camera take photos faster', zh: '它可以令鏡頭拍照速度變快' },
+        correct: false,
+        feedback: {
+          en: 'Not speed — it is about giving the AI a true answer for "I see no hand sign at all."',
+          zh: '不是速度——而是讓 AI 有一個「我看不到任何手勢」的誠實答案。',
+        },
+      },
+      {
+        id: 'battery',
+        label: { en: 'It saves battery power on the Raspberry Pi', zh: '它可以幫 Raspberry Pi 省電' },
+        correct: false,
+        feedback: {
+          en: 'Good guess, but the real reason is giving the model a class for "empty background," not power saving.',
+          zh: '估得不錯，不過真正原因是給模型一個「空背景」的分類，不是省電。',
+        },
+      },
+    ],
+    challenge: {
+      en: 'Show each sign, then try to fool the model: someone else’s hand, dim light, standing far away. Which sign gets confused most?',
+      zh: '挑戰：逐一做出每個手勢，再試試騙倒模型：用別人的手、調暗燈光、站遠一點。哪個手勢最容易被搞亂？',
+    },
+    discussions: [
+      { en: 'Which sign was easiest to confuse, and why?', zh: '哪個手勢最容易被認錯？為甚麼？' },
+      { en: 'If the model only ever saw one student’s hand, is it fair to everyone else?', zh: '如果模型只看過一位同學的手，對其他人公平嗎？' },
+      { en: 'Is it better to add more training examples, or to write more code? Why?', zh: '加更多訓練例子比較好，還是寫更多程式比較好？為甚麼？' },
+    ],
+    guidedCode: `"""Lesson 6 · Guided version (Grade 5)
+Show two signs first: forward and stop. PREDICT the confidence before you run it.
+先試兩個手勢：forward 和 stop。執行前先預測信心百分比。"""
+
+from aieye import AIEye
+
+eye = AIEye()
+SIGNS_TO_TRY = ["forward", "stop"]   # ✏️ add "left" and "right" once these work
+
+print("Show me a sign. Ctrl+C to finish.")
+while True:
+    sign, confidence = eye.see()
+    if sign == "quit":
+        break
+    print(sign, f"{confidence:.0%} sure")`,
+    fullCode: `"""Lesson 6 · Teach the machine  —  Test YOUR model before it drives anything
+Run:  robotlab lesson 6          (camera on the Pi)
+      robotlab lesson 6 --sim    (type signs instead)
+Experiments: someone else's hand? dim lights? standing far away?
+Write down what fooled your model -- better examples fix it, not more code."""
+
+from aieye import AIEye
+import time
+
+eye = AIEye()
+print("Show your hand signs to the camera. Ctrl+C to finish.\\n")
+try:
+    while True:
+        sign, confidence = eye.see()
+        if sign == "quit":
+            break
+        bar = "█" * int(confidence * 20)
+        print(f"  {sign:<10} {confidence:4.0%}  {bar}")
+        time.sleep(0.3)
+except KeyboardInterrupt:
+    pass
+finally:
+    eye.close()`,
+    cliCommand: 'robotlab lesson 6',
+  },
+  {
+    id: 7,
+    slug: '07_ai_driver',
+    filenameGuided: 'guided_hand_sign_driver.py',
+    filenameFull: 'hand_sign_driver.py',
+    title: {
+      en: 'AI driver',
+      zh: 'AI 司機',
+    },
+    subtitle: {
+      en: 'The Car Obeys Your Hand Signs',
+      zh: '車子聽從你的手勢',
+    },
+    duration: {
+      en: '20 min',
+      zh: '20 分鐘',
+    },
+    accent: '#0891B2',
+    accentSoft: '#CFFAFE',
+    bigIdea: {
+      en: 'AI inside a robot: the AI only NAMES what it sees. YOUR CODE decides what to do, and only when it is sure enough.',
+      zh: '機械人裏的 AI：AI 只會「講出」它看到甚麼，真正決定要不要行動的，是你的程式碼——而且只在它夠肯定時才行動。',
+    },
+    aiThread: {
+      en: 'The leash: "stop" always works, even at low confidence. Why give stop a special exception?',
+      zh: '安全繩：即使信心很低，「stop」永遠有效。為甚麼要給 stop 一個特別待遇？',
+    },
+    senseThinkAct: {
+      sense: true,
+      think: true,
+      act: true,
+    },
+    storyPanels: [
+      {
+        speaker: 'botto',
+        mood: 'excited',
+        line: {
+          en: 'Same car as lesson 3 (left = Port A, right = Port B), but now my camera eye drives it instead of your code numbers!',
+          zh: '和第 3 課同一部車（左輪接口 A，右輪接口 B），不過這次由我的攝影機眼睛駕駛，不再是你打的數字！',
+        },
+      },
+      {
+        speaker: 'botto',
+        mood: 'teaching',
+        line: {
+          en: 'SURE_ENOUGH = 0.80 means: only act when I am at least 80% sure. Below that, I do nothing — except "stop", which always works.',
+          zh: 'SURE_ENOUGH = 0.80 即是：我至少有 80% 把握才會行動。不夠的話就甚麼都不做——除了「stop」，它永遠有效。',
+        },
+      },
+    ],
+    buildSteps: [
+      {
+        en: 'Reuse the lesson 3 driving base: left wheel on Port A, right wheel on Port B.',
+        zh: '重用第 3 課的行車底盤：左輪摩打接口 A，右輪摩打接口 B。',
+      },
+      {
+        en: 'Mount the Pi camera facing you, the driver, not the floor.',
+        zh: '把 Pi 攝影機對準你（司機），不要對着地面。',
+      },
+      {
+        en: 'Copy your lesson 6 model files into models/gestures/ before running.',
+        zh: '執行前，把第 6 課的模型檔案複製到 models/gestures/。',
+      },
+    ],
+    ports: [
+      {
+        port: 'A',
+        part: { en: 'Left Wheel Motor', zh: '左輪摩打' },
+        role: { en: 'Obeys the AI eye', zh: '聽從 AI 眼睛指揮' },
+        color: '#0891B2',
+        kind: 'motor',
+      },
+      {
+        port: 'B',
+        part: { en: 'Right Wheel Motor', zh: '右輪摩打' },
+        role: { en: 'Obeys the AI eye', zh: '聽從 AI 眼睛指揮' },
+        color: '#D97706',
+        kind: 'motor',
+      },
+    ],
+    predictQuestion: {
+      en: 'The camera sees "left" but only 55% sure, while SURE_ENOUGH = 0.80. What does the car do?',
+      zh: '攝影機看到「left」，但只有 55% 把握，而 SURE_ENOUGH = 0.80。車子會怎樣？',
+    },
+    predictHint: {
+      en: 'Compare 55% to the SURE_ENOUGH line — and remember "stop" is the only sign with no minimum.',
+      zh: '比較一下 55% 和 SURE_ENOUGH 的界線——記住只有「stop」沒有最低要求。',
+    },
+    predictOptions: [
+      {
+        id: 'ignore',
+        label: { en: 'Nothing changes — 55% is below 80%, so the guess is ignored', zh: '甚麼都不變——55% 低過 80%，這個猜測會被忽略' },
+        correct: true,
+        feedback: {
+          en: 'Right! Below SURE_ENOUGH the code simply does not act on it — the car keeps doing whatever it was already doing.',
+          zh: '答對了！信心低過 SURE_ENOUGH，程式就不會行動——車子會繼續做原本正在做的事。',
+        },
+      },
+      {
+        id: 'turnsLeft',
+        label: { en: 'It turns left anyway, just a bit slower', zh: '它還是會轉左，只是慢一點' },
+        correct: false,
+        feedback: {
+          en: 'Not quite — the code checks `confidence >= SURE_ENOUGH` before acting at all. It is all-or-nothing, not a speed dial.',
+          zh: '不對——程式會先檢查 `confidence >= SURE_ENOUGH` 才決定行不行動，這是「要不要做」，不是「做多快」。',
+        },
+      },
+      {
+        id: 'stops',
+        label: { en: 'It stops immediately, since it is unsure', zh: '它會立即停下來，因為不肯定' },
+        correct: false,
+        feedback: {
+          en: 'Close thinking, but only "stop" itself is special-cased to always work. An unsure "left" is simply skipped, not converted to a stop.',
+          zh: '想法接近，但只有「stop」本身有特別待遇，永遠有效。不肯定的「left」只會被跳過，不會自動變成停車。',
+        },
+      },
+    ],
+    challenge: {
+      en: 'Drag SURE_ENOUGH down to 0.30 and up to 0.99. At which setting does the car start reacting to noise? At which does it almost never move?',
+      zh: '挑戰：把 SURE_ENOUGH 拉低到 0.30，再拉高到 0.99。幾多時車子開始對雜訊有反應？幾多時它幾乎完全不動？',
+    },
+    discussions: [
+      { en: 'Why does "stop" get to skip the SURE_ENOUGH check when every other sign does not?', zh: '為甚麼「stop」可以跳過 SURE_ENOUGH 檢查，其他手勢不可以？' },
+      { en: 'The AI only ever NAMES a sign and a confidence. What is the one thing only your code decides?', zh: 'AI 只會講出手勢名稱和信心百分比，甚麼才是只有你的程式碼能決定的事？' },
+      { en: 'Where else might "suggest, don’t decide" matter — self-driving cars? Medical AI?', zh: '「AI 建議，人/程式決定」這個原則，在甚麼地方同樣重要？自動駕駛？醫療 AI？' },
+    ],
+    guidedCode: `"""Lesson 7 · Guided version (Grade 5)
+The car knows "forward" and "stop". Fill in ✏️ to teach it "left" and "right" too.
+車子認得 "forward" 和 "stop"。填 ✏️ 教它 "left" 和 "right"。"""
+
+from buildhat import Motor
+from aieye import AIEye
+
+left = Motor("A")
+right = Motor("B")
+eye = AIEye()
+SURE_ENOUGH = 0.80   # ✏️ try 0.30, then 0.99. What happens?
+
+try:
+    while True:
+        sign, confidence = eye.see()
+        if sign == "quit":
+            break
+        if confidence < SURE_ENOUGH:
+            continue                      # not sure: do nothing
+        if sign == "forward":
+            left.start(-30)
+            right.start(30)
+        # ✏️ add:  elif sign == "left":   both motors start(30)
+        # ✏️ add:  elif sign == "right":  both motors start(-30)
+        else:
+            left.stop()
+            right.stop()
+finally:
+    left.stop()
+    right.stop()
+    eye.close()`,
+    fullCode: `"""Lesson 7 · AI driver  —  The car obeys your hand signs
+Big idea: AI inside a robot.
+  The AI only NAMES what it sees ("stop", 94% sure).
+  YOUR CODE decides what to do about it, and only when the AI is sure enough."""
+
+from buildhat import Motor
+from aieye import AIEye
+
+left = Motor("A")
+right = Motor("B")
+eye = AIEye()
+
+SURE_ENOUGH = 0.80      # only act when the AI is at least 80% sure
+SPEED = 30
+
+def act(sign):
+    if sign == "forward":
+        left.start(-SPEED)
+        right.start(SPEED)
+    elif sign == "left":
+        left.start(SPEED)
+        right.start(SPEED)
+    elif sign == "right":
+        left.start(-SPEED)
+        right.start(-SPEED)
+    else:                     # "stop", "nothing", or anything we don't know
+        left.stop()
+        right.stop()
+
+print("Show a sign: forward, left, right, stop.  Ctrl+C to quit.")
+last = None
+try:
+    while True:
+        sign, confidence = eye.see()
+        if sign == "quit":
+            break
+        if sign == "stop":                  # stopping is always allowed, even when unsure
+            act("stop")
+        elif confidence >= SURE_ENOUGH and sign != last:
+            print(f"  {sign} ({confidence:.0%} sure)")
+            act(sign)
+        last = sign
+finally:
+    act("stop")
+    eye.close()
+    print("Motors stopped.")`,
+    cliCommand: 'robotlab lesson 7',
+  },
 ];
 
 export const UI = {

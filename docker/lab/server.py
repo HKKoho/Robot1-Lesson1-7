@@ -12,11 +12,19 @@ orchestrator exist in this repo -- see the full course for those.
 Pages
   /            student view: lessons 1-7 (notes, code, Run in simulation)
   /teacher     teacher view: the stations' boot checks
+  /cartoon/    cartoon-guided walkthrough of lessons 1-5 (static build of
+               cartoon-lab/; run `npm run build` there first, see its README)
 
 API (for other teaching platforms; JSON)
   GET  /api/lessons                 the lessons and their files
   GET  /api/lessons/<n>             one lesson: notes and code
   POST /api/run      {"code", "lesson", "stdin"}   run code on the pretend robot
+  GET  /api/hw_status                is the real buildhat library installed here?
+  POST /api/run_live {"code", "lesson", "stdin"}   run code for REAL (Live Robot
+                                    view): streams newline-delimited JSON telemetry
+                                    (motor position/speed, sensor readings, camera
+                                    frames) while it runs. Motors WILL move. Only
+                                    meaningful on the actual Pi, not a laptop.
   GET  /api/status                  this station's last boot check (open to any origin)
   POST /api/upload   {"filename", "code"} + header X-Class-Code
                                     robot stations: SAVE a program into my_programs/.
@@ -34,18 +42,23 @@ In Docker, the container is the sandbox. Do not expose this server to the intern
 """
 
 import json
+import mimetypes
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LESSONS = os.path.join(REPO, "lessons")
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+CARTOON_DIST = os.path.join(REPO, "cartoon-lab", "dist")
+LIVE_RUNNER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "live_runner.py")
 sys.path.insert(0, REPO)
 
 TOKEN = os.environ.get("LAB_TOKEN", "")
@@ -53,9 +66,29 @@ STATUS_ONLY = os.environ.get("LAB_STATUS_ONLY") == "1"
 ALLOW_ORIGIN = os.environ.get("LAB_ALLOW_ORIGIN", "")
 STATIONS = os.environ.get("LAB_STATIONS", ",".join(f"robot-{i:02d}.local" for i in range(1, 11))).split(",")
 RUN_SECONDS = 20
+RUN_SECONDS_LIVE = 60
 MAX_OUTPUT = 100_000
 MAX_BODY = 200_000
 _running = threading.Semaphore(4)
+
+
+def hardware_available():
+    """Is the REAL buildhat library importable under the same clean
+    PYTHONPATH (no lessons/sim) that run_code_live() actually uses?
+
+    `robotlab lab` sets PYTHONPATH=lessons/sim:$REPO for the server's own
+    process (so the simulator's fake "buildhat" package is on sys.path too)
+    -- a plain importlib.util.find_spec("buildhat") here would find THAT
+    fake package first and report hardware available on a laptop. Checking
+    in a clean subprocess avoids that false positive. (Doesn't prove a Build
+    HAT is actually plugged in -- the Live Robot view's first telemetry
+    line confirms that.)"""
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "PYTHONPATH": REPO}
+    try:
+        return subprocess.run([sys.executable, "-c", "import buildhat"], env=env,
+                               capture_output=True, timeout=5).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
 
 
 # ------------------------------------------------------------------ lessons
@@ -136,6 +169,80 @@ def run_code(code, lesson=None, stdin=""):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def run_code_live(code, lesson=None, stdin=""):
+    """Run student code for REAL, via live_runner.py, streaming one JSON
+    object per line (newline-delimited) as it happens: motor telemetry,
+    sensor readings, camera frames, and the program's own print() output.
+    Motors WILL move. Unlike run_code(), this is NOT the pretend robot --
+    only call this when hardware_available() and the student chose "Run on
+    the real Pi" -- and it is not sandboxed beyond what live_runner.py does.
+    """
+    if not _running.acquire(timeout=5):
+        yield json.dumps({"type": "error", "message": "The lab is busy. Try again in a moment."}) + "\n"
+        return
+    work = tempfile.mkdtemp(prefix="robotlab-live-")
+    proc = None
+    try:
+        folder = os.path.join(work, "lessons", "lesson")
+        os.makedirs(folder)
+        os.symlink(os.path.join(LESSONS, "common"), os.path.join(work, "lessons", "common"))
+        if lesson:
+            src = next((os.path.join(LESSONS, x["folder"]) for x in list_lessons() if x["n"] == lesson), None)
+            if src:
+                for f in os.listdir(src):
+                    if f.endswith(".json"):
+                        shutil.copy(os.path.join(src, f), folder)
+        path = os.path.join(folder, "main.py")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(code)
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "PYTHONPATH": REPO,  # real buildhat + real camera, not lessons/sim
+            "PYTHONUNBUFFERED": "1",
+            "HOME": work,
+        }
+        proc = subprocess.Popen([sys.executable, LIVE_RUNNER, path], cwd=folder, env=env,
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True, bufsize=1)
+        try:
+            proc.stdin.write(stdin or "\n" * 30)
+            proc.stdin.close()
+        except (BrokenPipeError, OSError):
+            pass
+        deadline = time.monotonic() + RUN_SECONDS_LIVE
+        for line in proc.stdout:
+            line = line.rstrip("\n").replace(path, "main.py")
+            if line.startswith("##LIVE##"):
+                yield line[len("##LIVE##"):] + "\n"
+            elif line:
+                yield json.dumps({"type": "log", "line": line}) + "\n"
+            if time.monotonic() > deadline:
+                yield json.dumps({"type": "log",
+                                   "line": f"⏱ Stopped after {RUN_SECONDS_LIVE} seconds."}) + "\n"
+                break
+        proc.stdout.close()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        yield json.dumps({"type": "done", "exit_code": proc.returncode}) + "\n"
+    except GeneratorExit:
+        # The browser disconnected (Stop button, or the tab closed): send the
+        # same signal a student's own Ctrl+C would, so each lesson's own
+        # try/finally cleanup (left.stop(); right.stop(); eye.close()) still
+        # runs, instead of abandoning the motors mid-spin.
+        if proc is not None and proc.poll() is None:
+            proc.send_signal(signal.SIGINT)
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        raise
+    finally:
+        _running.release()
+        shutil.rmtree(work, ignore_errors=True)
+
+
 MY_PROGRAMS = os.path.join(REPO, "my_programs")
 SAFE_NAME = re.compile(r"[A-Za-z0-9_-]{1,40}\.py")
 
@@ -173,6 +280,23 @@ def save_program(filename, code, given_code):
         return 500, {"error": f"Could not save the program here ({e.strerror})."}
     name = filename[:-3]
     return 200, {"message": f"Saved on {os.uname().nodename}. On the robot type:  robotlab run {name}"}
+
+
+# ------------------------------------------------------------ cartoon-lab
+def cartoon_asset(path):
+    """Serve cartoon-lab's built static files under /cartoon/. `path` has the
+    prefix stripped, e.g. "" or "/" for the app shell, "/assets/x.js" for a file."""
+    rel = (path or "/").lstrip("/") or "index.html"
+    full = os.path.normpath(os.path.join(CARTOON_DIST, rel))
+    if not full.startswith(os.path.join(CARTOON_DIST, "")) and full != CARTOON_DIST:
+        return None
+    if not os.path.isfile(full):
+        full = os.path.join(CARTOON_DIST, "index.html")
+        if not os.path.isfile(full):
+            return None
+    ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
+    with open(full, "rb") as f:
+        return f.read(), ctype
 
 
 def station_status():
@@ -228,6 +352,12 @@ class Handler(BaseHTTPRequestHandler):
             page = "teacher.html" if path == "/teacher" else "index.html"
             html = open(os.path.join(STATIC, page), encoding="utf-8").read()
             return self._send(200, html.replace("__STATIONS__", json.dumps(STATIONS)), "text/html")
+        if path == "/cartoon" or path.startswith("/cartoon/"):
+            asset = cartoon_asset(path[len("/cartoon"):])
+            if asset is None:
+                return self._send(404, {"error": "cartoon-lab isn't built yet — run `npm run build` in cartoon-lab/"})
+            body, ctype = asset
+            return self._send(200, body, ctype)
         if path == "/api/lessons":
             return self._send(200, list_lessons())
         m = re.fullmatch(r"/api/lessons/(\d+)", path)
@@ -236,6 +366,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, lesson) if lesson else self._send(404, {"error": "no such lesson"})
         if path == "/api/status":
             return self._send(200, {"host": os.uname().nodename, "status": station_status()}, origin="*")
+        if path == "/api/hw_status":
+            return self._send(200, {"available": hardware_available()})
         return self._send(404, {"error": "not found"})
 
     def do_POST(self):
@@ -259,7 +391,29 @@ class Handler(BaseHTTPRequestHandler):
             lesson = body.get("lesson")
             return self._send(200, run_code(code, int(lesson) if str(lesson).isdigit() else None,
                                             str(body.get("stdin", ""))))
+        if self.path == "/api/run_live":
+            return self._run_live(body)
         return self._send(404, {"error": "not found"})
+
+    def _run_live(self, body):
+        if not hardware_available():
+            return self._send(409, {"error": "No real hardware library (buildhat) installed on this machine."})
+        code = str(body.get("code", ""))
+        if not code.strip():
+            return self._send(400, {"error": "no code"})
+        lesson = body.get("lesson")
+        gen = run_code_live(code, int(lesson) if str(lesson).isdigit() else None, str(body.get("stdin", "")))
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            for line in gen:
+                self.wfile.write(line.encode())
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            gen.close()
 
 
 def main():

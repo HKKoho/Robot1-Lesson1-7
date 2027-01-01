@@ -72,6 +72,7 @@ class AIEye:
             if not ok:
                 return "nothing", 0.0
             frame = bgr[..., ::-1]                                # OpenCV gives B, G, R
+        self.last_frame = frame    # lets the Live Robot view show what the AI just saw
         h, w = int(self.inp["shape"][1]), int(self.inp["shape"][2])
         self.interp.set_tensor(self.inp["index"], _prepare(frame, h, w, self.inp, np))
         self.interp.invoke()
