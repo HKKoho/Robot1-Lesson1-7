@@ -77,7 +77,7 @@ cat > /etc/systemd/system/robotlab-wifi-setup.service <<EOF
 Description=Robot lab: ask for Wi-Fi if not already connected
 After=NetworkManager.service
 Wants=NetworkManager.service
-Before=robotlab-status.service
+Before=robotlab-lab.service
 
 [Service]
 Type=oneshot
@@ -109,22 +109,22 @@ RemainAfterExit=yes
 [Install]
 WantedBy=multi-user.target
 EOF
-cat > /etc/systemd/system/robotlab-status.service <<EOF
+chmod +x "$REPO/sdcard/lab-server-launch.sh"
+cat > /etc/systemd/system/robotlab-lab.service <<EOF
 [Unit]
-Description=Robot lab: share this station's status with the teacher view
+Description=Robot lab: the full web lab, always on, token-gated by this station's CLASS_CODE
 After=network-online.target robotlab-station.service
 
 [Service]
 User=$USER_NAME
-Environment=LAB_STATUS_ONLY=1
-ExecStart=/usr/bin/python3 $REPO/docker/lab/server.py
+ExecStart=$REPO/sdcard/lab-server-launch.sh
 Restart=on-failure
 
 [Install]
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable robotlab-station.service robotlab-status.service
+systemctl enable robotlab-station.service robotlab-lab.service
 if [ ! -f "$BOOT/station.txt" ]; then
   cp "$REPO/sdcard/station.txt" "$BOOT/station.txt"
 fi
@@ -155,6 +155,13 @@ cat <<EOF
 Next, if this is the only Pi you have right now:
   1. Reboot, plug in the robot, and run:  robotlab check
   2. Try a lesson:  robotlab lesson 1
+  3. The web lab is already running in the background (robotlab-lab.service)
+     -- open http://<this Pi's hostname>.local:8080 from a laptop's browser,
+     no SSH needed. If you set CLASS_CODE in station.txt, type it into the
+     page's "Class code" field before running code. (Manually running
+     "robotlab lab" yourself will fail with "Address already in use" while
+     this service owns port 8080 -- stop it first with:
+     sudo systemctl stop robotlab-lab)
 
 Next, to deploy this to a whole class (see sdcard/SETUP.md for the full version):
   1. Shut down cleanly, then clone this card for each of the other stations

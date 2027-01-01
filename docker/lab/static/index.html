@@ -284,7 +284,7 @@ async function sendToRobot() {
 async function run() {
   $("run").disabled = true; $("out").textContent = M().running;
   try {
-    const r = await (await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" },
+    const r = await (await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("ccode").value },
       body: JSON.stringify({ code: $("code").value, lesson: current.n, stdin: $("stdin").value }) })).json();
     $("out").textContent = (r.output || "") + (r.ok ? M().finished : r.timed_out ? "" : M().error(r.exit_code));
   } catch (e) { $("out").textContent = M().unreachable + e; }
@@ -356,7 +356,7 @@ async function runLive() {
   liveAbort = new AbortController();
   try {
     const res = await fetch("/api/run_live", {
-      method: "POST", headers: { "Content-Type": "application/json" }, signal: liveAbort.signal,
+      method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + $("ccode").value }, signal: liveAbort.signal,
       body: JSON.stringify({ code: $("code").value, lesson: current.n, stdin: $("stdin").value }),
     });
     if (!res.ok) {

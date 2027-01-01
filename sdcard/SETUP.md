@@ -68,7 +68,7 @@ On its first boot the card:
 - renames itself `robot-04` (or whatever `STATION` you set);
 - **restarts once by itself.**
 
-From then on, every boot runs the station check. See the result with `robotlab station`, or from the **Teacher view** (`docker/lab/`'s `/teacher` page) once a few stations are on the same network and running `robotlab lab` or booted with the status service enabled (which `install.sh` already turned on).
+From then on, every boot runs the station check. See the result with `robotlab station`, or from the **Teacher view** (`docker/lab/`'s `/teacher` page) once a few stations are on the same network — the web lab service `install.sh` already turned on answers that view automatically, no extra setup per station.
 
 ## The robotlab command
 
@@ -81,7 +81,7 @@ From then on, every boot runs the station check. See the result with `robotlab s
 | `robotlab run NAME` | Run one of them (add `--sim` to pretend) |
 | `robotlab check` | Which parts are plugged in, power, camera, model |
 | `robotlab station` | This station's number and last boot check |
-| `robotlab lab` | The web lab: lessons in a browser |
+| `robotlab lab` | The web lab: lessons in a browser (already running in the background as `robotlab-lab.service` — only needed manually for local testing; stop the service first with `sudo systemctl stop robotlab-lab` to free port 8080) |
 | `robotlab update` | Get the newest files from this repo's remote |
 
 ## Fixing problems
@@ -106,6 +106,7 @@ So nothing is hidden:
 - **Serial port:** turns the serial port on and the serial login console off, as the Build HAT needs.
 - **Ask-for-Wi-Fi:** installs `robotlab-wifi-setup.service`, which hosts a temporary Wi-Fi hotspot + a one-page form at every boot, but only while there's no working Wi-Fi connection yet (see `sdcard/PREPARE_SD_CARD.md`).
 - **Python environment:** creates `.venv` in the repo, with `buildhat`, `pytest`, and a TFLite runtime.
-- **Commands and service:** adds `/usr/local/bin/robotlab`, `/etc/robotlab.conf`, and the `robotlab-station` service (gives a cloned card its own identity, then runs the check, every boot) and the `robotlab-status` service (shares only this station's status on port 8080 for the teacher view — it runs no code and shows no lessons).
+- **Commands and service:** adds `/usr/local/bin/robotlab`, `/etc/robotlab.conf`, and the `robotlab-station` service (gives a cloned card its own identity, then runs the check, every boot) and the `robotlab-lab` service — the full web lab, running persistently on port 8080 from boot, token-gated by this station's `CLASS_CODE` (empty = no token required). A laptop on the same network can open `http://<hostname>.local:8080` directly; no SSH or manual `robotlab lab` needed. The `/api/status` endpoint it also exposes is what the teacher view polls across every station.
+- **Discovery (mDNS):** also registers `_robotlab._tcp` on port 8080 via Avahi, so a laptop can find every robot on the network (`dns-sd -B _robotlab._tcp local.`) without already knowing its hostname.
 - **Boot partition:** copies `station.txt` there if it isn't there yet, and creates `my_programs/` for uploaded programs.
 - **Desktop shortcut:** only if a desktop environment is actually installed (skipped automatically on a Lite/headless image).

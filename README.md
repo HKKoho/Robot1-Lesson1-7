@@ -37,11 +37,7 @@ A Mac never runs the lessons itself — it only talks to the Pi over Wi-Fi, sinc
    ```
    Reboot, then run `robotlab check` — confirms the Build HAT's 8V supply is seen and which ports have something plugged in. **Pi 3 only:** the onboard Bluetooth shares the UART the Build HAT needs; `install.sh` sets `dtoverlay=disable-bt` for you, but `robotlab check` is how you'd notice if that step didn't take.
 
-4. **Start the Robot Lab on the Pi, view it from the Mac's browser.** Still over SSH on the Pi:
-   ```bash
-   robotlab lab
-   ```
-   Then on the Mac, open `http://robot1.local:8080` — same `.local` hostname trick. The Pi does the running; the Mac is just a remote screen for it. Once real hardware is detected, you'll see a **"🔌 Run on the real Pi"** button alongside "Run on the pretend robot," which moves the real motors/sensors and streams their live telemetry back to that browser tab.
+4. **Open the Robot Lab from the Mac's browser — no SSH needed for this part.** `install.sh` sets up the web lab as an always-on background service (`robotlab-lab`), so it's already running after the reboot in step 3. On the Mac, open `http://robot1.local:8080` — same `.local` hostname trick. The Pi does the running; the Mac is just a remote screen for it. Once real hardware is detected, you'll see a **"🔌 Run on the real Pi"** button alongside "Run on the pretend robot," which moves the real motors/sensors and streams their live telemetry back to that browser tab. If you set `CLASS_CODE` in `station.txt`, type it into the page's "Class code" field before running code — both buttons need it once a class code is set.
 
 ## Two complementary UIs
 
