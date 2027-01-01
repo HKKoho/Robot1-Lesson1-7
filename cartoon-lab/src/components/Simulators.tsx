@@ -1580,7 +1580,7 @@ const AIDriverSim: React.FC<SimulatorProps> = ({ lesson, lang, mode, onModeChang
 
   const code =
     mode === 'guided'
-      ? `from buildhat import Motor\nfrom aieye import AIEye\n\nleft = Motor("A")\nright = Motor("B")\neye = AIEye()\nSURE_ENOUGH = 0.80   # ✏️ try 0.30, then 0.99. What happens?\n\nwhile True:\n    sign, confidence = eye.see()\n    if confidence < SURE_ENOUGH:\n        continue                      # not sure: do nothing\n    if sign == "forward":\n        left.start(-30)\n        right.start(30)\n    # ✏️ add:  elif sign == "left":   both motors start(30)\n    # ✏️ add:  elif sign == "right":  both motors start(-30)\n    else:\n        left.stop()\n        right.stop()`
+      ? `from buildhat import Motor\nfrom aieye import AIEye\n\nleft = Motor("A")\nright = Motor("B")\neye = AIEye()\nSURE_ENOUGH = 0.80   # ✏️ try 0.30, then 0.99. What happens?\n\nwhile True:\n    sign, confidence = eye.see()\n    if sign == "stop":                # stopping is always allowed, even when unsure\n        left.stop()\n        right.stop()\n    elif confidence < SURE_ENOUGH:\n        continue                      # not sure: do nothing\n    elif sign == "forward":\n        left.start(-30)\n        right.start(30)\n    # ✏️ add:  elif sign == "left":   both motors start(30)\n    # ✏️ add:  elif sign == "right":  both motors start(-30)\n    else:\n        left.stop()\n        right.stop()`
       : lesson.fullCode;
 
   const wheelColor = (side: 'left' | 'right') => {

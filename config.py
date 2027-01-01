@@ -11,6 +11,10 @@ PORTS = {
     "left": "A",
     "right": "B",
     "distance": "C",
-    "gripper": "D",   # a robot can have a gripper OR a colour sensor on port D
+    # Port D changes with the lesson: force sensor (4, optional), colour sensor (5).
+    # Leave these as None and `robotlab check` just tells you what is on port D.
+    # Set one to "D" if that part always stays on your robot.
+    "force": None,
+    "gripper": None,
     "colour": None,
 }

@@ -1215,9 +1215,12 @@ try:
         sign, confidence = eye.see()
         if sign == "quit":
             break
-        if confidence < SURE_ENOUGH:
+        if sign == "stop":                # stopping is always allowed, even when unsure
+            left.stop()
+            right.stop()
+        elif confidence < SURE_ENOUGH:
             continue                      # not sure: do nothing
-        if sign == "forward":
+        elif sign == "forward":
             left.start(-30)
             right.start(30)
         # ✏️ add:  elif sign == "left":   both motors start(30)
@@ -1267,10 +1270,11 @@ try:
             break
         if sign == "stop":                  # stopping is always allowed, even when unsure
             act("stop")
+            last = "stop"
         elif confidence >= SURE_ENOUGH and sign != last:
             print(f"  {sign} ({confidence:.0%} sure)")
             act(sign)
-        last = sign
+            last = sign                     # remember only signs we ACTED on, not unsure guesses
 finally:
     act("stop")
     eye.close()

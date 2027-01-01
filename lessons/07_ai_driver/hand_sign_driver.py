@@ -50,10 +50,11 @@ try:
             break
         if sign == "stop":                  # stopping is always allowed, even when unsure
             act("stop")
+            last = "stop"
         elif confidence >= SURE_ENOUGH and sign != last:
             print(f"  {sign} ({confidence:.0%} sure)")
             act(sign)
-        last = sign
+            last = sign                     # remember only signs we ACTED on, not unsure guesses
 finally:
     act("stop")
     eye.close()

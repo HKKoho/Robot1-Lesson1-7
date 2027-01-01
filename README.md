@@ -116,7 +116,7 @@ LEGO Education **retired the SPIKE Prime Core Set on 30 June 2026** — the set 
   | Color Sensor | ≈S$117 |
   | **Subtotal — motors + sensors only** | **≈S$330** |
 
-  This does **not** include the Technic beams/axles/wheels/connectors needed to actually build a fan or chassis — budget an extra S$50–100/group, loosely, for a basic Technic building-element assortment on top.
+  This does **not** include the force sensor: lesson 4 can use one as a bump backup, but runs without it. It also does **not** include the Technic beams/axles/wheels/connectors needed to actually build a fan or chassis — budget an extra S$50–100/group, loosely, for a basic Technic building-element assortment on top.
 - **Secondhand, outside Duck Learning**: check **Carousell** (Singapore's local secondhand marketplace) for used Core Sets, the same way BrickLink/eBay works in the US — no confirmed local price found yet, worth checking directly.
 
 ### Per-group and class totals

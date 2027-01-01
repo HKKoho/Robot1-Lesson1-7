@@ -23,9 +23,12 @@ try:
         sign, confidence = eye.see()
         if sign == "quit":
             break
-        if confidence < SURE_ENOUGH:
+        if sign == "stop":                # stopping is always allowed, even when unsure   「停」永遠有效，就算不肯定
+            left.stop()
+            right.stop()
+        elif confidence < SURE_ENOUGH:
             continue                      # not sure: do nothing   不肯定：甚麼都不做
-        if sign == "forward":
+        elif sign == "forward":
             left.start(-30)
             right.start(30)
         # ✏️ add:  elif sign == "left":   both motors start(30)     加入左轉：兩個摩打 start(30)

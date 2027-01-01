@@ -8,16 +8,26 @@ file is imported instead of the real library.
 The pretend room: a wall starts 50 cm in front of the robot. Driving forward
 (left motor negative, right motor positive, as in lesson 3) brings it closer.
 Turning on the spot faces a new wall at a new distance.
+
+Like a real car, the pretend car cannot stop instantly: the distance sensor
+reports a moment late, and after start() or stop() the speed changes gradually.
+So a faster car needs more room. The numbers below are made up to show the
+idea. They are NOT measured from a real robot: measure yours in lesson 4.
 """
 
 import os
 import random
 import time
+from collections import deque
 
 FAST = float(os.environ.get("ROBOTLAB_SIM_SPEED", "4"))   # pretend time runs 4x faster
 MM_PER_SPEED_PER_S = 2.0                                   # speed 50 ≈ 10 cm per second
 DEG_PER_SPEED_PER_S = 1.5                                  # spinning at speed 50 ≈ 75° per second
+SENSOR_DELAY_S = 0.1                                       # the distance reading is this old
+SPEED_CHANGE_PER_S = 200.0                                 # braking from speed 100 takes 0.5 s
+SENSOR_NOISE_MM = 3                                        # readings wobble a little
 _rng = random.Random(7)
+_noise = random.Random()                                   # different every run, like a real sensor
 
 
 def _say(msg):
@@ -27,7 +37,10 @@ def _say(msg):
 class _World:
     def __init__(self):
         self.front_mm = 500.0
-        self.speeds = {}
+        self.speeds = {}                        # port -> speed right now
+        self.targets = {}                       # port -> speed it is heading for
+        self.pretend_t = 0.0
+        self.seen = deque([(0.0, 500.0)])       # recent (pretend time, front_mm), for the late sensor
         self.deadlines = {}                     # port -> pretend time when a non-blocking move ends
         self.turned = 0.0
         self.t = time.monotonic()
@@ -41,8 +54,24 @@ class _World:
         self.t = now
         for port, end in list(self.deadlines.items()):
             if now >= end:
-                self.speeds[port] = 0
+                self.set_speed(port, 0)
                 del self.deadlines[port]
+        moving = any(self.speeds.values()) or any(self.targets.values())
+        step = max(0.01, dt / 2000) if moving else dt
+        while dt > 0:
+            self._step(min(step, dt))
+            dt -= step
+
+    def set_speed(self, port, speed):
+        """The motor is at this speed now (run_for_... moves, which the HAT controls closely)."""
+        self.speeds[port] = self.targets[port] = speed
+
+    def _step(self, dt):
+        self.pretend_t += dt
+        for port, target in self.targets.items():
+            change = SPEED_CHANGE_PER_S * dt
+            now = self.speeds.get(port, 0)
+            self.speeds[port] = min(target, now + change) if target > now else max(target, now - change)
         left, right = self.speeds.get("A", 0), self.speeds.get("B", 0)
         forward = (right - left) / 2            # wheels face opposite ways
         spin = (right + left) / 2
@@ -51,6 +80,13 @@ class _World:
         if self.turned > 30:                                    # facing somewhere new: a new wall
             self.front_mm = 200 + _rng.random() * 600
             self.turned = 0.0
+        self.seen.append((self.pretend_t, self.front_mm))
+        while len(self.seen) > 1 and self.seen[1][0] <= self.pretend_t - SENSOR_DELAY_S:
+            self.seen.popleft()
+
+    def late_front_mm(self):
+        """What the distance sensor reports: where the wall WAS a moment ago."""
+        return self.seen[0][1]
 
 
 WORLD = _World()
@@ -78,12 +114,13 @@ class Motor:
         speed = self.default_speed if speed is None else speed
         WORLD.update()
         WORLD.deadlines.pop(self.port, None)
-        WORLD.speeds[self.port] = speed
+        WORLD.targets[self.port] = speed
         _say(f"Motor {self.port}: start({speed})")
 
     def stop(self):
         WORLD.update()
-        WORLD.speeds[self.port] = 0
+        WORLD.deadlines.pop(self.port, None)
+        WORLD.targets[self.port] = 0
         _say(f"Motor {self.port}: stop()")
 
     def run_for_degrees(self, degrees, speed=None, blocking=True):
@@ -91,11 +128,11 @@ class Motor:
         _say(f"Motor {self.port}: run_for_degrees({degrees}, speed={speed})")
         sign = 1 if degrees >= 0 else -1
         WORLD.update()
-        WORLD.speeds[self.port] = sign * speed
+        WORLD.set_speed(self.port, sign * speed)
         seconds = abs(degrees) / max(1, speed * 7.2)          # speed 50 ≈ 360°/s
         if blocking:
             _wait(seconds)
-            WORLD.speeds[self.port] = 0
+            WORLD.set_speed(self.port, 0)
         else:
             WORLD.deadlines[self.port] = time.monotonic() + seconds / FAST
         self.position += degrees
@@ -104,11 +141,11 @@ class Motor:
         speed = self.default_speed if speed is None else speed
         _say(f"Motor {self.port}: run_for_seconds({seconds}, speed={speed})")
         WORLD.update()
-        WORLD.speeds[self.port] = speed
+        WORLD.set_speed(self.port, speed)
         self.position += int(speed * 7.2 * seconds)
         if blocking:
             _wait(seconds)
-            WORLD.speeds[self.port] = 0
+            WORLD.set_speed(self.port, 0)
         else:
             WORLD.deadlines[self.port] = time.monotonic() + seconds / FAST
 
@@ -129,7 +166,10 @@ class DistanceSensor:
 
     def get_distance(self):
         WORLD.update()
-        d = int(WORLD.front_mm)
+        d = WORLD.late_front_mm()
+        if d > 5:                               # touching the wall reads a steady 0-5
+            d = max(1, d + _noise.uniform(-SENSOR_NOISE_MM, SENSOR_NOISE_MM))
+        d = round(d)
         return d if d < 2000 else -1
 
 

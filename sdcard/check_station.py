@@ -20,7 +20,7 @@ import config  # noqa: E402
 
 EXPECT = {  # what config.PORTS says should be on each port -> a word in the device name
     "left": "motor", "right": "motor", "gripper": "motor",
-    "distance": "distance", "colour": "color",
+    "distance": "distance", "colour": "color", "force": "force",
 }
 
 
@@ -70,6 +70,11 @@ def main():
             problems += 1
         else:
             print(f"✓ Port {port} ({role}): {name}")
+
+    if "D" not in config.PORTS.values():     # port D changes with the lesson, so nothing there is fine
+        dev = devices.get("D", {})
+        found = dev.get("name") if dev.get("connected") else "nothing plugged in"
+        print(f"– Port D: {found} (lesson 4: force sensor, optional; lesson 5: colour sensor)")
 
     try:
         from picamera2 import Picamera2
