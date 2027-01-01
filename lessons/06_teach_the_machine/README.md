@@ -28,6 +28,20 @@ robotlab lesson 6
 
 Watch the confidence bar. Then try to fool your model: another person's hand, dim light, far away.
 
+## 4. Score it
+
+```
+robotlab lesson 6 --score
+```
+
+It asks for 20 signs in a surprise order and counts right, wrong and not sure for each sign.
+
+1. **Predict** the score, then test with someone who **was** in the training photos.
+2. Test again with someone who was **not**. A big drop means the model learned the person, not the sign.
+3. Find the weakest sign, add photos of it (with more people), train again, and compare the scores.
+
+Every guess is saved in `my_runs/lesson06_scores.csv`. With `--sim` a pretend model answers, so you can see how the test works. Its scores are made up.
+
 ## Talk about it
 
 - Which sign was easiest to confuse? Why?

@@ -24,8 +24,10 @@ FOLDER = os.path.join(REPO, "my_runs")
 COLUMNS = ["time", "robot", "settings", "predicted", "result", "error", "unit", "note"]
 
 
-def _which_robot():
-    return "pretend" if hasattr(sys.modules.get("buildhat"), "WORLD") else "real"
+def which_robot():
+    pretend = (hasattr(sys.modules.get("buildhat"), "WORLD") or "--sim" in sys.argv
+               or os.environ.get("ROBOTLAB_SIM") == "1")
+    return "pretend" if pretend else "real"
 
 
 def ask_gap(prompt):
@@ -47,7 +49,7 @@ def log_run(lesson, settings, predicted, result, note="", unit="mm"):
     """Save one run. result=None means it could not be measured."""
     row = {
         "time": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "robot": _which_robot(),
+        "robot": which_robot(),
         "settings": " ".join(f"{name}={value}" for name, value in settings.items()),
         "predicted": predicted,
         "result": "" if result is None else result,

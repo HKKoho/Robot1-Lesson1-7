@@ -13,6 +13,7 @@ This reuses the same camera and model code as rai1j/inputs/gesture.py.
 """
 
 import os
+import random
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -82,6 +83,21 @@ class AIEye:
             scores = (scores - zero) * scale
         i = int(np.argmax(scores))
         return (self.labels[i] if i < len(self.labels) else str(i)), float(scores[i])
+
+    def look_at(self, real_sign, new_person=False):
+        """One test look at a sign you are holding up. Returns (sign, confidence) like see().
+
+        In simulation there is no camera and no model, so it makes up an answer: often
+        right for people in the training photos, less often for new people. Those odds
+        are invented to show the idea. Only your own model's score means anything."""
+        if not self.sim:
+            for _ in range(2):              # skip frames from before the hand was ready
+                self.see()
+            return self.see()
+        if random.random() < (0.65 if new_person else 0.95):
+            return real_sign, round(random.uniform(0.7 if new_person else 0.79, 0.99), 2)
+        mix_up = {"left": "right", "right": "left"}.get(real_sign, "nothing")
+        return mix_up, round(random.uniform(0.5, 0.95), 2)
 
     def close(self):
         if self.sim:

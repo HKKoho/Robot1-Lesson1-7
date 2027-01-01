@@ -53,6 +53,13 @@ class _World:
         self.brick = 0
         self.bricks = [("red", (180, 30, 30)), ("green", (30, 160, 50)),
                        ("blue", (30, 50, 170)), ("yellow", (200, 180, 40))]
+        self.other_bricks = [("orange", (210, 110, 30)), ("purple", (110, 40, 140)), ("white", (220, 220, 220))]
+        self.brick_there = None                 # set by put_brick(); until then the bricks take turns
+
+    def put_brick(self, colour):
+        """Put one brick under the colour sensor. A colour not in self.bricks means "something else"."""
+        known = dict(self.bricks)
+        self.brick_there = (colour, known[colour]) if colour in known else _noise.choice(self.other_bricks)
 
     def update(self):
         now = time.monotonic()
@@ -199,6 +206,8 @@ class ColorSensor:
         _say(f"Colour sensor plugged into port {port}")
 
     def _next(self):
+        if WORLD.brick_there:
+            return WORLD.brick_there
         name, rgb = WORLD.bricks[WORLD.brick % len(WORLD.bricks)]
         WORLD.brick += 1
         return name, rgb
@@ -208,7 +217,7 @@ class ColorSensor:
 
     def get_color_rgb(self):
         _name, rgb = self._next()
-        return [max(0, min(255, c + _rng.randint(-15, 15))) for c in rgb]
+        return [max(0, min(255, c + _noise.randint(-15, 15))) for c in rgb]
 
 
 class ForceSensor:
