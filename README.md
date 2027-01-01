@@ -14,10 +14,47 @@ This exists to validate the whole setup — OS image, Build HAT wiring, a Raspbe
 
 See **[`lessons/README.md`](lessons/README.md)** for the full lesson table, wiring, and how to run things once set up. **[`sdcard/PREPARE_SD_CARD.md`](sdcard/PREPARE_SD_CARD.md)** is the short version of "build the OS and set up one robot" once you've done it the fully-explained way at least once. **[`sdcard/SETUP.md`](sdcard/SETUP.md)** is the quick-reference version for a whole class (cloning one master card to every group's Pi) plus a troubleshooting table.
 
+## Connect Your Mac to the Pi 3
+
+A Mac never runs the lessons itself — it only talks to the Pi over Wi-Fi, since the Pi is the one machine with a physical connection to the Build HAT.
+
+1. **Flash the SD card.** Use **Raspberry Pi Imager** on the Mac: board = Raspberry Pi 3, OS = **Raspberry Pi OS Bookworm** (not Trixie — the Build HAT doesn't support it yet). In the gear-icon advanced settings, set a username/password, your Wi-Fi SSID/password, a hostname (e.g. `robot1`), and **enable SSH**. Write it, then boot the Pi and give it about a minute to join your Wi-Fi.
+
+2. **SSH in from the Mac** — no IP-hunting needed, since Macs resolve `.local` hostnames (Bonjour) natively:
+   ```bash
+   ssh youruser@robot1.local
+   ```
+   If that doesn't resolve, check your router's client list for `robot1`, or run `ping robot1.local`.
+
+3. **Get the repo onto the Pi and install**, still over that SSH session:
+   ```bash
+   git clone https://github.com/HKKoho/Robot1-Lesson1-7.git
+   cd Robot1-Lesson1-7
+   sudo ./sdcard/install.sh        # apt packages, serial port, .venv, robotlab CLI
+   ```
+   Reboot, then run `robotlab check` — confirms the Build HAT's 8V supply is seen and which ports have something plugged in. **Pi 3 only:** the onboard Bluetooth shares the UART the Build HAT needs; `install.sh` sets `dtoverlay=disable-bt` for you, but `robotlab check` is how you'd notice if that step didn't take.
+
+4. **Start the Robot Lab on the Pi, view it from the Mac's browser.** Still over SSH on the Pi:
+   ```bash
+   robotlab lab
+   ```
+   Then on the Mac, open `http://robot1.local:8080` — same `.local` hostname trick. The Pi does the running; the Mac is just a remote screen for it. Once real hardware is detected, you'll see a **"🔌 Run on the real Pi"** button alongside "Run on the pretend robot," which moves the real motors/sensors and streams their live telemetry back to that browser tab.
+
 ## Two complementary UIs
 
 - **`docker/lab/`** (`robotlab lab`, or `python3 docker/lab/server.py` → `localhost:8080`) — the working code editor: pick a lesson, edit the real Python, run it on the pretend robot, save/send it to the actual Pi.
-- **`cartoon-lab/`** (`cd cartoon-lab && npm run dev` → a browser tab, default `localhost:3000`) — a cartoon-guided conceptual walkthrough of lessons 1–5, originally built separately in Google AI Studio ([`RoboticLego/RobotLab_Lesson1-5`](https://github.com/RoboticLego/RobotLab_Lesson1-5)): story panels, a build-step/wiring guide, a "predict what happens" quiz per lesson, and a voice-command lab using the browser's own speech recognition. It's self-contained (static lesson data + `localStorage` for progress) — it doesn't talk to `docker/lab/`'s backend or run real Python, and needs no API key despite listing `@google/genai` as a dependency (nothing in the code actually calls it).
+- **`cartoon-lab/`** (`cd cartoon-lab && npm run dev` → a browser tab, default `localhost:3000`; or built and served by `docker/lab/server.py` at `/cartoon/`, see below) — a cartoon-guided conceptual walkthrough of lessons 1–7, originally built separately in Google AI Studio for lessons 1–5 ([`RoboticLego/RobotLab_Lesson1-5`](https://github.com/RoboticLego/RobotLab_Lesson1-5)) and since extended here to cover lesson 6's hand-sign AI training and lesson 7's AI driver: story panels, a build-step/wiring guide, a "predict what happens" quiz per lesson, live simulators, and a voice-command lab using the browser's own speech recognition. It's self-contained (static lesson data + `localStorage` for progress) — it doesn't talk to `docker/lab/`'s backend or run real Python, and needs no API key despite listing `@google/genai` as a dependency (nothing in the code actually calls it).
+
+## One server, both UIs
+
+`docker/lab/server.py` now also serves `cartoon-lab`'s static build at `/cartoon/`, so a single `python3 docker/lab/server.py` gives you both UIs on one port (`localhost:8080` for the code editor, `localhost:8080/cartoon/` for the cartoon guide), with a link in each header to jump to the other. Build the cartoon UI once before starting the server:
+
+```bash
+cd cartoon-lab && npm install && npm run build && cd ..
+python3 docker/lab/server.py
+```
+
+(`npm run dev` inside `cartoon-lab/` still works on its own, at `localhost:3000`, for local iteration on the cartoon UI itself.)
 
 Use the first to actually write and run code; use the second to explain the *ideas* before students touch a keyboard.
 
