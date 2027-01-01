@@ -30,11 +30,11 @@ if [ "${VERSION_CODENAME:-}" != "bookworm" ] && [ "${FORCE:-0}" != 1 ]; then
   exit 1
 fi
 
-step "2/9 Installing system packages"
+step "2/10 Installing system packages"
 apt-get update
-apt-get install -y python3-venv python3-pip python3-numpy python3-picamera2 git
+apt-get install -y python3-venv python3-pip python3-numpy python3-picamera2 git avahi-daemon
 
-step "3/9 Turning on the serial port for the Build HAT"
+step "3/10 Turning on the serial port for the Build HAT"
 raspi-config nonint do_serial_hw 0      # serial hardware ON
 raspi-config nonint do_serial_cons 1    # login console over serial OFF
 usermod -aG dialout,video,gpio "$USER_NAME" || true
@@ -44,7 +44,7 @@ if grep -qi "Raspberry Pi 3" /proc/cpuinfo 2>/dev/null || grep -qi "BCM2837" /pr
   echo "run 'sudo systemctl disable hciuart', and reboot -- see howtostart.md."
 fi
 
-step "4/9 Python environment (.venv) with the robot libraries"
+step "4/10 Python environment (.venv) with the robot libraries"
 sudo -u "$USER_NAME" python3 -m venv --system-site-packages "$REPO/.venv"
 sudo -u "$USER_NAME" "$REPO/.venv/bin/pip" install --upgrade pip
 sudo -u "$USER_NAME" "$REPO/.venv/bin/pip" install buildhat pytest
@@ -52,11 +52,26 @@ sudo -u "$USER_NAME" "$REPO/.venv/bin/pip" install ai-edge-litert \
   || sudo -u "$USER_NAME" "$REPO/.venv/bin/pip" install tflite-runtime \
   || echo "WARNING: no TFLite runtime installed: lessons 6-7 will not work yet."
 
-step "5/9 The robotlab command"
+step "5/10 The robotlab command"
 chmod +x "$REPO/sdcard/robotlab" "$REPO/sdcard/station-boot.sh" "$REPO/sdcard/wifi_setup.py"
 ln -sf "$REPO/sdcard/robotlab" /usr/local/bin/robotlab
 
-step "6/9 Ask-for-Wi-Fi at first boot (only runs if there's no Wi-Fi connection yet)"
+step "6/10 Advertising this robot for discovery (mDNS, _robotlab._tcp)"
+cat > /etc/avahi/services/robotlab.service <<'EOF'
+<?xml version="1.0" standalone='no'?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<service-group>
+  <name replace-wildcards="yes">%h Robot Lab</name>
+  <service>
+    <type>_robotlab._tcp</type>
+    <port>8080</port>
+  </service>
+</service-group>
+EOF
+systemctl enable --now avahi-daemon
+systemctl restart avahi-daemon
+
+step "7/10 Ask-for-Wi-Fi at first boot (only runs if there's no Wi-Fi connection yet)"
 cat > /etc/systemd/system/robotlab-wifi-setup.service <<EOF
 [Unit]
 Description=Robot lab: ask for Wi-Fi if not already connected
@@ -75,7 +90,7 @@ EOF
 systemctl daemon-reload
 systemctl enable robotlab-wifi-setup.service
 
-step "7/9 Station activation at boot (so a CLONED card gives itself its own identity)"
+step "8/10 Station activation at boot (so a CLONED card gives itself its own identity)"
 cat > /etc/robotlab.conf <<EOF
 ROBOTLAB_USER=$USER_NAME
 ROBOTLAB_REPO=$REPO
@@ -122,7 +137,7 @@ When the robot starts, it copies them to the robot. Then type:
 EOF
 sudo -u "$USER_NAME" mkdir -p "$REPO/my_programs"
 
-step "8/9 Desktop shortcut (only if a desktop environment is installed)"
+step "9/10 Desktop shortcut (only if a desktop environment is installed)"
 if [ -d "$USER_HOME/Desktop" ] || [ -n "$(command -v startx || true)" ]; then
   sudo -u "$USER_NAME" mkdir -p "$USER_HOME/Desktop"
   sudo -u "$USER_NAME" ln -sfn "$REPO/lessons" "$USER_HOME/Desktop/Robot Lessons"
@@ -130,7 +145,7 @@ else
   echo "No desktop detected (this is normal on Lite/headless) -- skipped."
 fi
 
-step "9/9 Quick test in simulation"
+step "10/10 Quick test in simulation"
 sudo -u "$USER_NAME" PYTHONPATH="$REPO/lessons/sim:$REPO" "$REPO/.venv/bin/python" "$REPO/sdcard/check_station.py" --sim || true
 
 cat <<EOF

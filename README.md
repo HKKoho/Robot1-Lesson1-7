@@ -24,7 +24,10 @@ A Mac never runs the lessons itself — it only talks to the Pi over Wi-Fi, sinc
    ```bash
    ssh youruser@robot1.local
    ```
-   If that doesn't resolve, check your router's client list for `robot1`, or run `ping robot1.local`.
+   If that doesn't resolve, check your router's client list for `robot1`, or run `ping robot1.local`. Don't know/remember the hostname you set? `install.sh` (next step) makes the Pi advertise itself over mDNS as `_robotlab._tcp` — once it's set up, find it from the Mac with:
+   ```bash
+   dns-sd -B _robotlab._tcp local.     # lists every robot on the network, e.g. "robot1 Robot Lab"
+   ```
 
 3. **Get the repo onto the Pi and install**, still over that SSH session:
    ```bash
