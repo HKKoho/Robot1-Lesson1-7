@@ -10,14 +10,8 @@ This is just the "build the operating system" part, pulled out on its own. If yo
 4. Click the **⚙️ gear icon** before writing — set a username/password, and turn on SSH. **Wi-Fi is optional here** — set it now if you already know the classroom network's name/password (saves a step); if you don't know it yet, leave it blank and skip to the note after step 9 below, which covers connecting it without ever touching Imager's Wi-Fi field. Either way, turning on SSH here still saves you from needing a monitor/keyboard later — unless you leave Wi-Fi blank too, in which case you'll need a monitor/keyboard for just this first card, to reach the one-time "ask for Wi-Fi" page described below.
 5. Write it, then put the card in the Pi and power it on.
 6. Once it's booted (give it a minute or two the first time), connect to it — either plug in a monitor/keyboard, or from your computer's terminal: `ssh <the username you set>@<the Pi's address>`.
-7. **If this is a Raspberry Pi 3 specifically**, one extra one-time step before continuing — its Bluetooth radio otherwise conflicts with the Build HAT:
-   ```bash
-   echo "dtoverlay=disable-bt" | sudo tee -a /boot/firmware/config.txt
-   sudo systemctl disable hciuart
-   sudo reboot
-   ```
-   (Skip this step entirely on a Pi 4 or 5.)
-8. Once it's back up, run:
+7. **If this is a Raspberry Pi 3 or Zero 2 W specifically** — their onboard Bluetooth otherwise conflicts with the Build HAT — `install.sh` (next step) detects this automatically and fixes it for you; it only takes effect after the reboot in step 9 below. (Pi 4 and 5 don't have this conflict.)
+8. Run:
    ```bash
    git clone <this repo's URL>
    cd Robot1-Lesson1-7

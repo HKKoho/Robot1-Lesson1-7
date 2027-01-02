@@ -38,10 +38,15 @@ step "3/10 Turning on the serial port for the Build HAT"
 raspi-config nonint do_serial_hw 0      # serial hardware ON
 raspi-config nonint do_serial_cons 1    # login console over serial OFF
 usermod -aG dialout,video,gpio "$USER_NAME" || true
-if grep -qi "Raspberry Pi 3" /proc/cpuinfo 2>/dev/null || grep -qi "BCM2837" /proc/cpuinfo 2>/dev/null; then
-  echo "Pi 3 detected: the onboard Bluetooth shares the Build HAT's UART."
-  echo "If you haven't already, add 'dtoverlay=disable-bt' to /boot/firmware/config.txt,"
-  echo "run 'sudo systemctl disable hciuart', and reboot -- see howtostart.md."
+CONFIG_TXT=/boot/firmware/config.txt; [ -f "$CONFIG_TXT" ] || CONFIG_TXT=/boot/config.txt
+if grep -qiE "Raspberry Pi 3|Zero 2" /proc/cpuinfo 2>/dev/null || grep -qi "BCM2837" /proc/cpuinfo 2>/dev/null; then
+  echo "Pi 3 / Zero 2 W detected: the onboard Bluetooth shares the Build HAT's UART."
+  if ! grep -q "^dtoverlay=disable-bt" "$CONFIG_TXT" 2>/dev/null; then
+    echo "dtoverlay=disable-bt" >> "$CONFIG_TXT"
+    echo "Added dtoverlay=disable-bt to $CONFIG_TXT."
+  fi
+  systemctl disable hciuart 2>/dev/null || true
+  echo "Bluetooth disabled on the shared UART -- takes effect after the reboot below."
 fi
 
 step "4/10 Python environment (.venv) with the robot libraries"

@@ -92,21 +92,16 @@ Only needed once you want lesson 1 to move a real motor.
 
 1. Using **Raspberry Pi Imager**, pick your board, then flash **Raspberry Pi OS Bookworm** — not the newer Trixie, the Build HAT doesn't support it yet. 32-bit or 64-bit both work fine for this repo (on a Pi 3, Imager may only offer 32-bit by default — that's fine, use it). In Imager's advanced settings, set a username, Wi-Fi and enable SSH while you're there.
 2. Fit the Build HAT onto the Pi's GPIO header **before** the first boot, then boot it.
-3. **Pi 3 only, one extra step:** the Pi 3's onboard Bluetooth shares the same hardware UART the Build HAT needs on GPIO14/15 (Pi 4/5 don't have this conflict — they have a spare UART). Add this line to `/boot/firmware/config.txt` (or `/boot/config.txt` on older images):
-   ```
-   dtoverlay=disable-bt
-   ```
-   then run `sudo systemctl disable hciuart` and reboot, before continuing to step 4. Skip this step entirely on a Pi 4 or 5.
-4. Open a terminal on the Pi and run:
+3. Open a terminal on the Pi and run:
    ```bash
    git clone <this repo's URL>
    cd Robot1-Lesson1-7
    sudo ./sdcard/install.sh
    ```
-   This single script installs the required apt packages, turns on the serial port the Build HAT needs, sets up a Python environment with the `buildhat` library, and installs the `robotlab` command.
-5. Reboot the Pi.
-6. Plug the LEGO motor into **port A** on the Build HAT (lesson 1's code expects port A specifically).
-7. Check everything's actually working:
+   This single script installs the required apt packages, turns on the serial port the Build HAT needs, sets up a Python environment with the `buildhat` library, installs the `robotlab` command, and — on a Pi 3 or Zero 2 W specifically — disables the onboard Bluetooth that otherwise conflicts with the Build HAT's UART (Pi 4/5 don't have this conflict, so nothing happens on those).
+4. Reboot the Pi.
+5. Plug the LEGO motor into **port A** on the Build HAT (lesson 1's code expects port A specifically).
+6. Check everything's actually working:
    ```bash
    robotlab check
    ```
