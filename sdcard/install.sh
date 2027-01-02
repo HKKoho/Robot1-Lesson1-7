@@ -115,6 +115,11 @@ RemainAfterExit=yes
 WantedBy=multi-user.target
 EOF
 chmod +x "$REPO/sdcard/lab-server-launch.sh"
+if [ -f /etc/systemd/system/robotlab-status.service ]; then
+  echo "Removing the old status-only service (replaced by robotlab-lab)."
+  systemctl disable --now robotlab-status.service 2>/dev/null || true
+  rm -f /etc/systemd/system/robotlab-status.service
+fi
 cat > /etc/systemd/system/robotlab-lab.service <<EOF
 [Unit]
 Description=Robot lab: the full web lab, always on, token-gated by this station's CLASS_CODE
